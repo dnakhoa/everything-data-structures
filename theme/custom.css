@@ -104,3 +104,16 @@ h2#where-this-connects + ul {
 
 /* Printing: theme/print-details.js opens every <details> before printing,
    so hints and solutions appear in the PDF. */
+
+/* Sidebar part labels. The "Part N" entries in SUMMARY.md are empty links,
+   which mdBook greys out as unwritten chapters (about 1.5:1 contrast on the
+   dark sidebar). Show them as group labels in the theme's own text colour
+   instead: about 5:1 on the default theme, and right in every other theme. */
+#mdbook-sidebar .chapter-link-wrapper > span {
+  color: var(--sidebar-fg);
+  opacity: 0.8;
+  font-size: 0.8em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
