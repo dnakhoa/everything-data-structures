@@ -42,7 +42,7 @@ Two rows worth reading carefully. **Skip list space is O(n) expected**, not O(n 
 
 | Structure | Search (avg) | Search (worst) | Insert | Delete | Space |
 |-----------|-------------|----------------|--------|--------|-------|
-| Hash table (chaining) | O(1) | O(n) | O(1)★ | O(1) | O(n + m) |
+| Hash table (chaining) | O(1) | O(n) | O(1)★ | O(1 + α) | O(n + m) |
 | Hash table (open addressing) | O(1) | O(n) | O(1)★ | O(1) | O(m) |
 | Cuckoo hashing | O(1) | **O(1) worst case** | O(1)★ expected | O(1) | O(n) |
 | Perfect hashing (static) | O(1) | O(1) | n/a | n/a | O(n) |
@@ -59,11 +59,13 @@ Java's `HashMap` converts a bucket to a red-black tree past 8 entries, giving O(
 | d-ary heap | O(1) | O(log_d n) | O(d·log_d n) | O(log_d n) | O(n) | O(n) |
 | Binomial heap | O(log n) | O(1)★ | O(log n) | O(log n) | O(log n) | O(n) |
 | Fibonacci heap | O(1) | O(1) | O(log n)★ | O(1)★ | O(1) | O(n) |
-| Pairing heap | O(1) | O(1) | O(log n)★ | O(log log n)★ | O(1) | O(n) |
+| Pairing heap | O(1) | O(1) | O(log n)★ | o(log n)★, at least log log n (exact bound open) | O(1) | O(n) |
 
 Building a heap from n existing elements is **O(n)**, not O(n log n): Floyd's bottom-up heapify. This surprises people and is worth remembering.
 
-Fibonacci heaps have the best bounds on this table and lose to binary heaps on most real workloads; see [Chapter 19](../volume-3/ch19-emerging-and-specialized-structures.md).
+The pairing heap's decrease-key is the one open entry on this page. Fredman (1999) proved an Ω(log log n) amortized lower bound, and the best upper bound, O(2^(2√(log log n))) amortized (Pettie, 2005), lies above it but below log n.
+
+Fibonacci heaps have the best bounds on this table and lose to binary heaps on most real workloads; see [Chapter 9](../volume-1/ch09-heaps-and-priority-queues.md).
 
 ## A.5 Graphs
 
@@ -101,7 +103,7 @@ That last row is a common trap. Rollback requires undoing parent changes, which 
 | Bloom filter | O(k) | O(k) | ~1.44·log₂(1/ε)·n bits | False positives only |
 | Counting Bloom filter | O(k) | O(k) | 4× a Bloom filter | False positives only |
 | Cuckoo filter | O(1) | O(1)★ | ~(log₂(1/ε) + 3)·n bits | False positives; supports delete |
-| HyperLogLog | O(1) | O(1) | O(log log n), ~12KB for billions | ~2% cardinality error |
+| HyperLogLog | O(1) | O(1) | O(log log n) per register, ~12KB for billions | ~0.81% standard error at 12KB |
 | Count-Min Sketch | O(k) | O(k) | O((1/ε)·log(1/δ)) | Overestimates only |
 | Skip list | O(log n) expected | O(log n) expected | O(n) expected | None, exact |
 
@@ -117,7 +119,7 @@ A Bloom filter with 1% false-positive rate needs about 9.6 bits per element rega
 | Segment tree + lazy propagation | O(n) | O(log n) | O(log n) range | O(n) |
 | Sparse table | O(n log n) | O(1) | Not supported | O(n log n) |
 | Sqrt decomposition | O(n) | O(√n) | O(1) | O(n) |
-| Mo's algorithm | n/a | O(√n) ★ per query | n/a | O(n) |
+| Mo's algorithm | n/a | O((n + q)√n) total, offline | n/a | O(n) |
 | Heavy-light decomposition | O(n) | O(log² n) | O(log² n) | O(n) |
 | Link-cut tree | O(n) | O(log n)★ | O(log n)★ | O(n) |
 | Wavelet tree | O(n log σ) | O(log σ) | Static | O(n log σ) |
@@ -127,9 +129,9 @@ A Bloom filter with 1% false-positive rate needs about 9.6 bits per element rega
 | Palindromic tree (eertree) | O(n) | O(1)★ | Incremental | O(n) |
 | Li Chao tree | O(n) | O(log C) | O(log C) | O(n) |
 
-Where **σ** = alphabet size, **m** = pattern length, **C** = coordinate range.
+Where **σ** = alphabet size, **m** = pattern length, **C** = coordinate range, **q** = number of queries.
 
-Mo's algorithm is offline and processes q queries in O((n + q)√n) *total*; the O(√n) figure is the amortized per-query share, not a bound on any single query.
+Mo's algorithm is offline and processes q queries in O((n + q)√n) *total*. That is a bound on the whole batch, not on any single query: one query can cost O(n) on its own.
 
 ## A.8 Complexity Growth Reference
 

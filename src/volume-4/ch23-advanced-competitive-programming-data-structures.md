@@ -91,7 +91,7 @@ class SegmentTree:
 
 **Merge Sort Tree**: For k-th smallest queries, store sorted vectors at each node.
 
-**Segment Tree Beats**: For range min/max updates with constraints.
+**Segment Tree Beats** (Ji Ruyi, 2016): supports range chmin and chmax updates (`a[i] = min(a[i], x)` over a range) together with range sums, which lazy propagation cannot do because the update's effect on a sum depends on how many elements exceed x. Each node stores its maximum, its strict second maximum, and the count of elements equal to the maximum. An update stops at a node when x ≥ max, applies a tag when second max < x < max (only the maximal elements change, and their count is known), and otherwise recurses. A potential argument bounds the total work at O((n + q) log n) for chmin with sums, and O((n + q) log² n) once range add is mixed in.
 
 **Dynamic Segment Tree**: For values outside initial range, create nodes on demand.
 
@@ -175,7 +175,7 @@ class BIT2D:
 
 ### Conceptual Foundation
 
-Heavy-Light Decomposition (HLD), introduced by Sleator and Tarjan, enables O(log n) path queries on trees by decomposing the tree into chains where heavy edges form continuous segments.
+Heavy-Light Decomposition (HLD), introduced by Sleator and Tarjan, decomposes a tree into chains of heavy edges laid out as contiguous segments of one array. Any path then crosses O(log n) chains, so a segment tree over that array answers path queries in O(log² n).
 
 **Key Concepts:**
 - Heavy edge: Edge to child with largest subtree
@@ -229,18 +229,20 @@ class HeavyLightDecomposition:
                 self._decompose(u, u)
 
     def query_path(self, u, v, segtree):
-        """Query on path u-v using segment tree"""
+        """Sum on path u-v. segtree is the SegmentTree above, built over the
+        node values arranged so that index pos[x] holds x's value."""
+        last = self.n - 1
         result = 0
         while self.head[u] != self.head[v]:
             if self.depth[self.head[u]] < self.depth[self.head[v]]:
                 u, v = v, u
             head_u = self.head[u]
-            result += segtree.range_query(self.pos[head_u], self.pos[u])
+            result += segtree.range_query(1, 0, last, self.pos[head_u], self.pos[u])
             u = self.parent[head_u]
         # Same head
         if self.depth[u] > self.depth[v]:
             u, v = v, u
-        result += segtree.range_query(self.pos[u], self.pos[v])
+        result += segtree.range_query(1, 0, last, self.pos[u], self.pos[v])
         return result
 ```
 
@@ -261,7 +263,7 @@ Link-cut trees, invented by Sleator and Tarjan in 1983, support dynamic forest o
 
 **Operations:**
 - **link(u, v)**: Connect u as child of v
-- **cut(u)**: Remove edge between u and parent
+- **cut(u, v)**: Remove the edge between u and v, if it exists
 - **evert(u)**: Make u the root
 - **path_query(u, v)**: Aggregate on u-v path
 
@@ -285,20 +287,28 @@ class LinkCutTree:
             if x.right: x.right.rev ^= True
             x.rev = False
 
+    @staticmethod
+    def _is_root(x):
+        """True if x is the root of its splay tree. A splay root's parent
+        pointer is a path-parent link: the parent does not list it as a child."""
+        p = x.parent
+        return p is None or (p.left is not x and p.right is not x)
+
     def _update(self, x):
         x.sum = x.val
-        if x.left: x.sum ^= x.left.sum
-        if x.right: x.sum ^= x.right.sum
+        if x.left: x.sum += x.left.sum
+        if x.right: x.sum += x.right.sum
 
     def _rotate(self, x):
         p = x.parent
         g = p.parent
-        if p == p.parent.left:
-            p.parent.left = x
-        else:
-            p.parent.right = x
-        x.parent = g.parent
-        if x == p.left:
+        if not self._is_root(p):      # g is p's splay parent, not a path-parent
+            if g.left is p:
+                g.left = x
+            else:
+                g.right = x
+        x.parent = g                  # x inherits p's splay or path-parent link
+        if x is p.left:
             p.left = x.right
             if x.right: x.right.parent = p
             x.right = p
@@ -311,24 +321,22 @@ class LinkCutTree:
         self._update(x)
 
     def _splay(self, x):
-        stack = []
-        y = x
-        stack.append(y)
-        while y.parent:
-            stack.append(y.parent)
-            y = y.parent
-        while stack:
-            self._push(stack.pop())
-        while x.parent:
-            self._push(x.parent)
-            if x == x.parent.left:
-                if x.parent.parent and x.parent == x.parent.parent.left:
-                    self._rotate(x.parent)
-                self._rotate(x)
-            else:
-                if x.parent.parent and x.parent == x.parent.parent.right:
-                    self._rotate(x.parent)
-                self._rotate(x)
+        # Push pending reversals from the splay root down to x. Stop at the
+        # splay root: never cross a path-parent link.
+        path = [x]
+        while not self._is_root(path[-1]):
+            path.append(path[-1].parent)
+        for node in reversed(path):
+            self._push(node)
+        while not self._is_root(x):
+            p = x.parent
+            if not self._is_root(p):
+                g = p.parent
+                if (g.left is p) == (p.left is x):
+                    self._rotate(p)   # zig-zig
+                else:
+                    self._rotate(x)   # zig-zag
+            self._rotate(x)
 
     def access(self, x):
         last = None
@@ -346,17 +354,23 @@ class LinkCutTree:
         x.rev ^= True
 
     def link(self, x, y):
+        """Add edge x-y. x and y must be in different trees."""
         self.make_root(x)
         x.parent = y
 
     def cut(self, x, y):
+        """Remove edge x-y if it exists."""
         self.make_root(x)
         self.access(y)
         self._splay(y)
-        if y.left == x:
-            y.left.parent = None
-            y.left = None
-            self._update(y)
+        # The x..y path is now y's left subtree. x and y are adjacent only if
+        # x is y's left child with nothing between them (x has no right child).
+        if y.left is x:
+            self._push(x)
+            if x.right is None:
+                x.parent = None
+                y.left = None
+                self._update(y)
 
     def query_path(self, x, y):
         self.make_root(x)
@@ -423,9 +437,9 @@ class MoSolver:
 
 **Mo's on Trees:** Use Euler tour to flatten tree into array.
 
-**3D Mo's:** Add time dimension for updates.
+**3D Mo's (Mo's with updates):** Add a time coordinate for point updates and sort by (block of L, block of R, time) with block size about n^(2/3), which gives O(n^(5/3)) total for n queries and updates.
 
-**Mo's with Rollback:** For parallel binary search.
+**Mo's with Rollback:** For answers that support cheap insertion but not deletion (maximum, or connectivity through a DSU with rollback). For each block of left endpoints, reset to the block's right boundary, grow R monotonically, extend L leftward for each query, then roll back those left-side additions. The bound stays O((n + q)√n).
 
 ## 23.7 Suffix Automaton
 
@@ -487,14 +501,14 @@ class SuffixAutomaton:
 |-------|------------|-------------|
 | Substring check | O(m) | Follow transitions |
 | Distinct substrings | O(n) | Sum(len[v] - len[link[v]]) |
-| Longest common substring | O(n log n) | With two SAMs |
-| Occurrences | O(m) | Follow + subtree sum |
+| Longest common substring | O(n + m) | Build a SAM of one string, walk the other through it |
+| Occurrences | O(m) | Follow transitions; read the endpos count, precomputed in O(n) over the suffix-link tree |
 
 ## 23.8 Palindromic Tree (Eertree)
 
 ### Conceptual Foundation
 
-The Palindromic Tree, invented by Mikhail Rubinchik and later popularized, stores all distinct palindromic substrings. It uses two root nodes: odd length (-1) and even length (0).
+The Palindromic Tree, introduced by Mikhail Rubinchik and Arseny Shur (2015), stores all distinct palindromic substrings. It uses two root nodes: odd length (-1) and even length (0).
 
 **Properties:**
 - O(n) construction
@@ -560,7 +574,7 @@ class PalindromicTree:
 
 ### Conceptual Foundation
 
-Wavelet trees answer range quantile queries (k-th smallest) in O(log σ) where σ is alphabet size, using only O(n log σ) space. They recursively partition based on the most significant bit.
+Wavelet trees answer range quantile queries (k-th smallest) in O(log σ) where σ is alphabet size, using only O(n log σ) space. They recursively split the value range in half, recording at each level which elements went left.
 
 **Key Operation:** K-th smallest in subarray [l, r]
 
@@ -593,21 +607,19 @@ class WaveletTree:
         self.right = WaveletTree(right_arr, mid, hi)
 
     def kth(self, l, r, k):
+        """k-th smallest (1-indexed) among positions l..r (0-indexed, inclusive)."""
         if l > r:
             return None
         if self.lo == self.hi:
             return self.lo
 
-        in_left = self.b[r] - (self.b[l - 1] if l > 0 else 0)
-        left_l = 1 if l == 0 else self.b[l - 1] + 1
-        left_r = left_l + in_left - 1
+        before = self.b[l - 1] if l > 0 else 0   # elements of [0, l) sent left
+        in_left = self.b[r] - before             # elements of [l, r] sent left
 
         if k <= in_left:
-            return self.left.kth(left_l, left_r, k)
-        else:
-            right_l = r - (self.b[r] - self.b[r - 1] if r > 0 else 0) - in_left + 1
-            right_r = r - in_left
-            return self.right.kth(right_l, right_r, k - in_left)
+            return self.left.kth(before, self.b[r] - 1, k)
+        # Elements of [0, l) sent right: l - before. Of [0, r]: r + 1 - b[r].
+        return self.right.kth(l - before, r - self.b[r], k - in_left)
 ```
 
 ## 23.10 Li Chao Trees
@@ -692,6 +704,7 @@ Sparse tables answer static range queries in O(1) after O(n log n) preprocessing
 ```python
 class SparseTable:
     def __init__(self, arr, op=min):
+        self.op = op
         self.n = len(arr)
         self.log = [0] * (self.n + 1)
         for i in range(2, self.n + 1):
@@ -708,7 +721,7 @@ class SparseTable:
 
     def query(self, l, r):
         j = self.log[r - l + 1]
-        return min(self.st[j][l], self.st[j][r - (1 << j) + 1])
+        return self.op(self.st[j][l], self.st[j][r - (1 << j) + 1])
 ```
 
 ## 23.12 Cartesian Trees
@@ -720,7 +733,7 @@ A Cartesian tree maintains array order via inorder traversal while enforcing hea
 **Properties:**
 - Inorder traversal gives original array
 - Heap property on values
-- Unique for given array
+- Unique when the values are distinct (with ties, fix a rule such as "leftmost minimum is the root"; the code below makes the leftmost of equal values the ancestor)
 
 ### Mechanism
 
@@ -792,6 +805,8 @@ class SqrtDecomposition:
 
 DSU with rollback supports undoing union operations, essential for offline queries and divide-and-conquer approaches.
 
+The price is path compression. Compression rewrites parent pointers all along a find path, so undoing it would mean logging every rewrite. Without it, union by size alone keeps every tree at height O(log n), so `find` is O(log n) rather than O(α(n)). Each union changes exactly one parent pointer and one size, so it logs one record and is undone in O(1). The classic use is offline dynamic connectivity: place each edge on the O(log q) segment-tree nodes covering the time interval it exists, then walk the segment tree depth-first, applying unions on the way down and rolling them back on the way up, for O(q log q log n) total.
+
 ### Mechanism
 
 ```python
@@ -831,6 +846,247 @@ class DSU:
             x = self.parent[y]
             self.size[x] = size_x
             self.parent[y] = parent_y
+```
+
+## 23.15 Binary Lifting and LCA
+
+Binary lifting stores, for every node, its 2^j-th ancestor for each j. Any ancestor jump of k steps then decomposes into the set bits of k, and the lowest common ancestor (LCA) of two nodes falls out of two lifting passes: lift the deeper node to the other's depth, then lift both together as long as their ancestors differ. Preprocessing is O(n log n) time and space; each query is O(log n). Storing a min, max, or sum alongside each jump gives path aggregates on a static tree with no segment tree at all.
+
+```python
+class BinaryLiftingLCA:
+    def __init__(self, n, edges, root=0):
+        self.LOG = max(1, n.bit_length())
+        adj = [[] for _ in range(n)]
+        for u, v in edges:
+            adj[u].append(v)
+            adj[v].append(u)
+        self.depth = [0] * n
+        self.up = [[root] * n for _ in range(self.LOG)]  # up[j][v]: 2^j-th ancestor
+        seen = [False] * n
+        seen[root] = True
+        stack = [root]
+        while stack:                       # iterative DFS: no recursion limit
+            v = stack.pop()
+            for u in adj[v]:
+                if not seen[u]:
+                    seen[u] = True
+                    self.depth[u] = self.depth[v] + 1
+                    self.up[0][u] = v
+                    stack.append(u)
+        for j in range(1, self.LOG):
+            prev, cur = self.up[j - 1], self.up[j]
+            for v in range(n):
+                cur[v] = prev[prev[v]]
+
+    def lca(self, u, v):
+        if self.depth[u] < self.depth[v]:
+            u, v = v, u
+        diff = self.depth[u] - self.depth[v]
+        for j in range(self.LOG):          # lift u to v's depth
+            if (diff >> j) & 1:
+                u = self.up[j][u]
+        if u == v:
+            return u
+        for j in range(self.LOG - 1, -1, -1):
+            if self.up[j][u] != self.up[j][v]:
+                u, v = self.up[j][u], self.up[j][v]
+        return self.up[0][u]
+```
+
+When queries vastly outnumber nodes, the alternative is an Euler tour plus the sparse table of Section 23.11: LCA becomes a range-minimum query over depths, answered in O(1) after O(n log n) preprocessing.
+
+## 23.16 Centroid Decomposition
+
+A centroid of a tree is a vertex whose removal leaves no component with more than half the vertices; every tree has one. Remove it, recurse on each remaining component, and make each sub-centroid a child of the centroid that split it. The result is the **centroid tree**, of depth O(log n), built in O(n log n).
+
+Its key property: for any two vertices u and v, the path between them passes through their LCA in the centroid tree. So a problem about all paths ("count pairs at distance at most k") becomes, for each centroid, a problem about paths through that one vertex, and each vertex takes part in only O(log n) such subproblems. Online queries work too: "distance to the nearest marked vertex" keeps one value per centroid ancestor and answers in O(log n) by scanning them.
+
+```python
+def centroid_decomposition(n, adj):
+    """Return cparent: each vertex's parent in the centroid tree (-1 at the root)."""
+    removed = [False] * n
+    size = [0] * n
+    cparent = [-1] * n
+
+    def component(root):
+        order, parent = [root], {root: -1}
+        i = 0
+        while i < len(order):              # BFS over the unremoved component
+            v = order[i]
+            i += 1
+            for u in adj[v]:
+                if not removed[u] and u != parent[v]:
+                    parent[u] = v
+                    order.append(u)
+        for v in reversed(order):          # children before parents
+            size[v] = 1 + sum(size[u] for u in adj[v]
+                              if not removed[u] and u != parent[v])
+        return order, parent
+
+    stack = [(0, -1)]
+    while stack:
+        root, cpar = stack.pop()
+        order, parent = component(root)
+        half = len(order) // 2
+        c = root
+        while True:                        # walk toward the too-heavy child, if any
+            heavy = next((u for u in adj[c] if not removed[u]
+                          and u != parent[c] and size[u] > half), None)
+            if heavy is None:
+                break
+            c = heavy
+        removed[c] = True
+        cparent[c] = cpar
+        for u in adj[c]:
+            if not removed[u]:
+                stack.append((u, c))
+    return cparent
+```
+
+## 23.17 Implicit Treap
+
+An implicit treap is a treap keyed by *position* instead of by value: a node's index is the size of everything to its left, computed from subtree sizes on the way down, so no key is ever stored. Two operations do all the work. `split(t, k)` cuts off the first k elements, and `merge(a, b)` concatenates two treaps, both in O(log n) expected time. Insert at a position, delete a range, move a block, and reverse a range are all a split or two followed by merges. It is the competitive programmer's rope: a sequence with O(log n) edits anywhere, and lazy tags (here, reversal) work exactly as in a segment tree.
+
+```python
+import random
+
+class ImplicitTreap:
+    class Node:
+        __slots__ = ("val", "prio", "size", "left", "right", "rev")
+
+        def __init__(self, val):
+            self.val, self.prio, self.size = val, random.random(), 1
+            self.left = self.right = None
+            self.rev = False
+
+    def __init__(self):
+        self.root = None
+
+    @staticmethod
+    def _size(t):
+        return t.size if t else 0
+
+    def _push(self, t):
+        if t and t.rev:
+            t.left, t.right = t.right, t.left
+            for c in (t.left, t.right):
+                if c:
+                    c.rev ^= True
+            t.rev = False
+
+    def _pull(self, t):
+        t.size = 1 + self._size(t.left) + self._size(t.right)
+
+    def _split(self, t, k):
+        """Return (first k elements, the rest)."""
+        if t is None:
+            return None, None
+        self._push(t)
+        if self._size(t.left) < k:
+            a, b = self._split(t.right, k - self._size(t.left) - 1)
+            t.right = a
+            self._pull(t)
+            return t, b
+        a, b = self._split(t.left, k)
+        t.left = b
+        self._pull(t)
+        return a, t
+
+    def _merge(self, a, b):
+        if a is None or b is None:
+            return a or b
+        if a.prio > b.prio:
+            self._push(a)
+            a.right = self._merge(a.right, b)
+            self._pull(a)
+            return a
+        self._push(b)
+        b.left = self._merge(a, b.left)
+        self._pull(b)
+        return b
+
+    def insert(self, pos, val):
+        a, b = self._split(self.root, pos)
+        self.root = self._merge(self._merge(a, self.Node(val)), b)
+
+    def reverse(self, l, r):
+        """Reverse positions l..r (0-indexed, inclusive)."""
+        a, b = self._split(self.root, l)
+        m, c = self._split(b, r - l + 1)
+        if m:
+            m.rev ^= True
+        self.root = self._merge(self._merge(a, m), c)
+```
+
+## 23.18 Persistent Segment Tree
+
+A persistent segment tree keeps every version. An update copies only the O(log n) nodes on the root-to-leaf path it changes and shares everything else with the previous version (path copying, from [Chapter 17](../volume-3/ch17-persistent-data-structures.md)), so q updates cost O(q log n) extra space and each version keeps its own root.
+
+The classic use is the k-th smallest value in a subarray. Compress the values to 0..m-1 and build version i as a count tree over the first i elements. The counts for subarray [l, r] are version r+1 minus version l, node by node, so one descent finds the k-th smallest in O(log m). It answers the same question as the wavelet tree of Section 23.9, online, and is often easier to write under contest pressure.
+
+```python
+class PersistentSegTree:
+    """Counts over values 0..m-1. Version i holds counts of the first i values pushed."""
+
+    def __init__(self, m):
+        self.m = m
+        self.left, self.right, self.cnt = [0], [0], [0]  # node 0: shared empty tree
+        self.roots = [0]
+
+    def _insert(self, node, lo, hi, v):
+        new = len(self.cnt)                 # copy this node of the path
+        self.left.append(self.left[node])
+        self.right.append(self.right[node])
+        self.cnt.append(self.cnt[node] + 1)
+        if lo < hi:
+            mid = (lo + hi) // 2
+            if v <= mid:
+                self.left[new] = self._insert(self.left[node], lo, mid, v)
+            else:
+                self.right[new] = self._insert(self.right[node], mid + 1, hi, v)
+        return new
+
+    def push_value(self, v):
+        self.roots.append(self._insert(self.roots[-1], 0, self.m - 1, v))
+
+    def kth(self, l, r, k):
+        """k-th smallest (1-indexed) among elements l..r (0-indexed, inclusive)."""
+        a, b = self.roots[l], self.roots[r + 1]
+        lo, hi = 0, self.m - 1
+        while lo < hi:
+            mid = (lo + hi) // 2
+            in_left = self.cnt[self.left[b]] - self.cnt[self.left[a]]
+            if k <= in_left:
+                a, b, hi = self.left[a], self.left[b], mid
+            else:
+                k -= in_left
+                a, b, lo = self.right[a], self.right[b], mid + 1
+        return lo
+```
+
+## 23.19 Manacher's Algorithm
+
+Manacher's algorithm (1975) finds the longest palindrome centred at every position in O(n) total, where expanding around each centre naively costs O(n²). Insert a separator between characters so that even- and odd-length palindromes both have a single centre. Then keep the rightmost palindrome found so far: a new centre inside it starts from the radius of its mirror image, which is already known, and only expands past the right edge. The right edge only moves forward, so the total expansion is linear. The palindromic tree of Section 23.8 counts *distinct* palindromes; Manacher is the simpler tool when you only need maximal ones.
+
+```python
+def longest_palindrome(s):
+    """Manacher. p[i] is the palindrome radius at i in t = '#a#b#...#',
+    which equals that palindrome's length in s."""
+    t = "#" + "#".join(s) + "#"
+    n = len(t)
+    p = [0] * n
+    center = right = 0                    # palindrome reaching furthest right
+    for i in range(n):
+        if i < right:
+            p[i] = min(right - i, p[2 * center - i])   # start from the mirror
+        while (i - p[i] - 1 >= 0 and i + p[i] + 1 < n
+               and t[i - p[i] - 1] == t[i + p[i] + 1]):
+            p[i] += 1
+        if i + p[i] > right:
+            center, right = i, i + p[i]
+    best = max(range(n), key=p.__getitem__)
+    start = (best - p[best]) // 2
+    return s[start:start + p[best]]
 ```
 
 ---

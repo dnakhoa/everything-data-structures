@@ -1,4 +1,4 @@
-# Chapter 30: Advanced System Patterns and Case Studies
+# Chapter 30: Advanced System Patterns
 
 ## 30.1 Search Infrastructure: Inverted Index
 
@@ -34,19 +34,23 @@ Probabilistic relevance ranking:
 Score(D, Q) = Σ IDF(qi) × (tf × (k1 + 1)) / (tf + k1 × (1 - b + b × |D|/avgdl))
 
 Where:
-- tf = term frequency in document
+- qi = the i-th query term
+- tf = frequency of qi in document D
 - |D| = document length
 - avgdl = average document length
 - k1 = term frequency saturation (typically 1.2-2.0)
 - b = length normalization (typically 0.75)
+- N = number of documents, n = number of documents containing qi
 - IDF = log((N - n + 0.5) / (n + 0.5))
 ```
 
-### Fenced and Sharded Indexes
+The classic IDF goes negative for a term in more than half the documents. Lucene (and so Elasticsearch and OpenSearch) uses log(1 + (N - n + 0.5) / (n + 0.5)), which stays positive.
+
+### Sharded Indexes
 
 **Sharding by document**: Different shards contain different documents. Parallel query all shards, merge results.
 
-**Sharding by term (router)**: One shard responsible for a term range. Queries routed based on first term. Problem: hot terms cause imbalance.
+**Sharding by term**: Each shard owns a range of terms and their full posting lists. Every query term is sent to the shard that owns it, and a multi-term query must ship posting lists between shards to intersect them. Problem: hot terms cause imbalance, and multi-term queries pay network cost. Almost every production engine shards by document for these reasons.
 
 ## 30.2 Recommendation System Data Structures
 
@@ -94,25 +98,56 @@ def als(R, k, iterations, reg=0.1):
 
 Vector search for embedding similarity:
 ```python
+import math
+import random
+
+
 class HNSW:
     def __init__(self, m=16, ef_construction=200):
         self.m = m
-        self.ef = ef_construction
-        self.graph = {}  # node_id -> [neighbors]
-        self.layers = []  # layer -> [node_ids]
+        self.ef_construction = ef_construction
+        self.level_mult = 1 / math.log(m)  # mL in the paper
+        self.layers = []         # layers[l]: node_id -> list of neighbor ids
+        self.vectors = {}        # node_id -> vector
+        self.entry_point = None  # a node on the top layer
 
-    def insert(self, vector, max_layers=6):
-        # Random layer selection (geometric distribution)
-        level = int(-log(random()) % max_layers)
+    def random_level(self):
+        # Geometric: each layer holds about 1/m of the nodes of the layer below
+        return int(-math.log(1.0 - random.random()) * self.level_mult)
 
-        # Search from top layer to find insert position
-        for l in reversed(range(level + 1)):
-            candidates = self._search_layer(vector, ef=1, layer=l)
-            # Connect to m nearest unconnected nodes
-            self._connect(vector, candidates, l)
+    def insert(self, node_id, vector):
+        self.vectors[node_id] = vector
+        level = self.random_level()
+        top = len(self.layers) - 1  # -1 while the graph is empty
+        while len(self.layers) <= level:
+            self.layers.append({})
+        nearest = self.entry_point
+        # Phase 1: greedy descent (ef = 1) through the layers above `level`
+        for layer in range(top, level, -1):
+            nearest = self._search_layer(vector, nearest, 1, layer)[0]
+        # Phase 2: wider search, then link, on every layer the node joins
+        for layer in range(min(level, top), -1, -1):
+            candidates = self._search_layer(
+                vector, nearest, self.ef_construction, layer)
+            self._connect(node_id, candidates[:self.m], layer)
+            nearest = candidates[0]
+        for layer in range(level + 1):
+            self.layers[layer].setdefault(node_id, [])
+        if level > top:
+            self.entry_point = node_id
+
+    def _search_layer(self, vector, entry, ef, layer):
+        """Best-first search from entry; returns up to ef ids, nearest first."""
+        raise NotImplementedError  # see Chapter 33
+
+    def _connect(self, node_id, neighbors, layer):
+        """Add links both ways, pruning each neighbor list to m entries."""
+        raise NotImplementedError  # see Chapter 33
 ```
 
-**ANN benchmarks**: HNSW, ScaNN, DiskANN, FAISS. Trade-offs: query speed vs recall vs memory.
+The upper layers act like the express lanes of a skip list: a greedy walk crosses most of the space in a few long hops, and only the bottom layer, which holds every node, is searched widely.
+
+**ANN index families**: graphs (HNSW; DiskANN's Vamana graph for SSD-resident data), inverted files over cluster centroids (IVF), and compressed vectors (product quantization), usually combined, as in IVF-PQ. FAISS and ScaNN are libraries that implement several of these. Trade-offs: query speed vs recall vs memory. HNSW is the most common retrieval layer in retrieval-augmented generation systems; [Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md) covers these structures in depth.
 
 ## 30.3 Time Series Databases
 
@@ -140,7 +175,7 @@ Within segment (columnar):
 
 ### Downsampling and Aggregation
 
-**Tiered storage**: Raw data → Downsampled → Long-term retention
+**Retention tiers (rollups)**: Raw data → Downsampled → Long-term retention
 ```
 Raw (second precision) → 1 hour rollup → 1 day rollup → 1 month rollup
 Retention: 1 week         6 months        2 years          forever
@@ -148,7 +183,7 @@ Retention: 1 week         6 months        2 years          forever
 
 **Aggregation algorithms**:
 - **LTTB**: Largest Triangle Three Buckets for visual fidelity
-- **Min/max sketches**: Approximate aggregates with space efficiency
+- **Quantile sketches** (t-digest, DDSketch, KLL): approximate percentiles in small, mergeable summaries. Min, max, sum, and count are exact and merge trivially; percentiles need a sketch
 
 ## 30.4 Event Sourcing and CQRS
 
@@ -197,22 +232,24 @@ Query side (read):
 
 Horizontal partitioning across multiple databases.
 
-### Consistent Hash Ring with Virtual Nodes
+### Fixed Hash Slots
 
 ```
-Virtual node mapping:
-Physical Node A → VNode_1, VNode_5, VNode_12, VNode_23
-Physical Node B → VNode_3, VNode_8, VNode_15, VNode_19
-Physical Node C → VNode_2, VNode_11, VNode_17, VNode_24
+Slot ownership (a small table, changed only by rebalancing):
+Physical Node A → slots 0-5460
+Physical Node B → slots 5461-10922
+Physical Node C → slots 10923-16383
 
 Shard calculation:
-shard = hash(key) % (num_physical × num_vnodes)
-owner = virtual_node_ring[shard]
+slot  = hash(key) % NUM_SLOTS     (fixed forever, e.g. 16384)
+owner = slot_table[slot]
 ```
 
-**Rebalancing**: When adding nodes, only O(1/k) keys move where k is virtual node count.
+This is Redis Cluster's scheme (16,384 slots, CRC16 of the key). It is a cousin of the consistent hash ring with virtual nodes: the modulus never changes, so a key's slot never changes, and adding a node means moving some whole slots to it and updating the slot table.
 
-### Skip Hash for Hot Data
+**Rebalancing**: Adding one node to n moves about 1/(n+1) of the keys, the minimum needed to give it a fair share. That holds for slots and for virtual nodes alike; having more slots or virtual nodes per node makes the shares more even, but does not change how many keys move.
+
+### Tiering by Access Temperature
 
 ```
 Hot data (top 1% of access):
@@ -273,23 +310,28 @@ Phase 2 - Commit:
 
 Span graph for request flow:
 ```python
+import time
+
+
 class Span:
     def __init__(self, name, trace_id, span_id, parent_id=None):
         self.name = name
         self.trace_id = trace_id
         self.span_id = span_id
         self.parent_id = parent_id
-        self.start_time = time.now()
-        self.end_time = None
-        self.tags = {}
-        self.annotations = []
+        self.start_ns = time.time_ns()  # wall clock, comparable across hosts
+        self.end_ns = None
+        self.attributes = {}  # key-value metadata
+        self.events = []      # timestamped annotations within the span
 
     def finish(self):
-        self.end_time = time.now()
+        self.end_ns = time.time_ns()
 
     def duration_ms(self):
-        return (self.end_time - self.start_time) * 1000
+        return (self.end_ns - self.start_ns) / 1_000_000
 ```
+
+The field names follow OpenTelemetry, which has replaced OpenTracing (archived in 2022) and OpenCensus as the standard tracing model.
 
 **Trace assembly**: Child spans attached to parents via span_id/parent_id. Hierarchical tree represents causal relationship.
 
@@ -307,6 +349,8 @@ avg: 24.4, max: 28, min: 22, p50: 24, p95: 27, p99: 28
 avg: 24.1, max: 45 (spike during incident), p99: 38
 ```
 
+Averages roll up if you keep sum and count, and max of maxes is exact. Percentiles do not roll up: the hourly p99 is not the average, or the maximum, of sixty per-minute p99s. To report correct percentiles over any window, store a histogram or a mergeable quantile sketch per interval and merge those.
+
 **Cardinality management**: High-cardinality labels (user IDs, request IDs) must be aggregated before storage.
 
 ---
@@ -315,3 +359,4 @@ avg: 24.1, max: 45 (spike during incident), p99: 38
 
 - [Chapter 29: System Design as Data Structure Composition](ch29-system-design-as-data-structure-composition.md). The component structures these patterns compose
 - [Chapter 19: Emerging and Specialized Structures](../volume-3/ch19-emerging-and-specialized-structures.md). The vector-search structures behind modern recommendation
+- [Chapter 33: Vector Indexes](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md). HNSW, IVF, and product quantization in depth

@@ -7,9 +7,9 @@
 
 ## Part 2: Fundamental Linear Structures
 
-- [Chapter 3: Arrays—The Foundation of Contiguous Storage](ch03-arrays-the-foundation-of-contiguous-storage.md)
-- [Chapter 4: Linked Lists—The Art of Distributed Storage](ch04-linked-lists-the-art-of-distributed-storage.md)
-- [Chapter 5: Stacks and Queues—Ordered Access Patterns](ch05-stacks-and-queues-ordered-access-patterns.md)
+- [Chapter 3: Arrays: The Foundation of Contiguous Storage](ch03-arrays-the-foundation-of-contiguous-storage.md)
+- [Chapter 4: Linked Lists: The Art of Distributed Storage](ch04-linked-lists-the-art-of-distributed-storage.md)
+- [Chapter 5: Stacks and Queues: Ordered Access Patterns](ch05-stacks-and-queues-ordered-access-patterns.md)
 
 ## Part 3: Hierarchical Structures, Trees
 

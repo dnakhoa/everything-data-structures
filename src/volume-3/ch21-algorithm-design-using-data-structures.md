@@ -2,13 +2,13 @@
 
 Algorithm design is usually taught as a catalog of paradigms and data structures as a separate catalog of containers. They are not separate. **Each paradigm is defined by a specific bookkeeping problem, and the paradigm becomes practical exactly when a structure solves that bookkeeping in the right complexity.**
 
-Dijkstra's algorithm is the cleanest demonstration. The algorithm (repeatedly settle the nearest unsettled vertex)is unchanged since 1956. Its complexity is entirely a property of the structure answering "which is nearest?":
+Dijkstra's algorithm is the cleanest demonstration. The algorithm (repeatedly settle the nearest unsettled vertex) is unchanged since 1956. Its complexity is entirely a property of the structure answering "which is nearest?":
 
 | Priority queue | Complexity | Best for |
 |----------------|-----------|----------|
 | Unsorted array | O(V²) | Dense graphs (E ≈ V²) |
 | Binary heap | O((V + E) log V) | Sparse graphs, the usual choice |
-| Fibonacci heap | O(E + V log V) | Theoretically optimal, rarely faster in practice |
+| Fibonacci heap | O(E + V log V) | Optimal for Dijkstra's vertex-by-vertex order, rarely faster in practice |
 
 Same algorithm, three complexities. This chapter reads each paradigm that way: what does it need to remember, and which structure remembers it best?
 
@@ -21,14 +21,14 @@ Use data structures to divide problems:
 
 Divide and conquer splits a problem into independent subproblems, solves them recursively, and combines the results. Its bookkeeping need is **the recursion itself**, which is why the stack from [Chapter 5](../volume-1/ch05-stacks-and-queues-ordered-access-patterns.md) is the paradigm's implicit data structure. Every recursive call is a stack frame, and converting a recursive algorithm to an iterative one always means making that stack explicit.
 
-Cost follows the Master Theorem: for T(n) = a·T(n/b) + f(n), compare f(n) against n^(log_b a). The three sorts above are the three cases in miniature. Merge sort is T(n) = 2T(n/2) + O(n) = O(n log n), binary search is T(n) = T(n/2) + O(1) = O(log n).
+Cost follows the Master Theorem: for T(n) = a·T(n/b) + f(n), compare f(n) against n^(log_b a). Merge sort, T(n) = 2T(n/2) + O(n), and binary search, T(n) = T(n/2) + O(1), are both case 2: f(n) matches n^(log_b a), and the solution picks up a log factor, giving O(n log n) and O(log n). Karatsuba multiplication, T(n) = 3T(n/2) + O(n), is case 1: the subproblems dominate, giving O(n^(log₂ 3)) ≈ O(n^1.585). Quicksort fits the theorem only when the split is balanced; its randomized analysis is separate.
 
 The structural insight worth carrying: **the split and the combine trade off against each other.** Merge sort splits trivially at the midpoint and pays in the merge. Quicksort pays in the partition and combines for free. Same total, different placement, and it is why quicksort sorts in place while merge sort needs O(n) scratch space.
 
 Where a structure changes the answer outright:
 
-- **Segment trees** ([Chapter 23](../volume-4/ch23-advanced-competitive-programming-data-structures.md)) are divide-and-conquer made persistent. Rather than re-splitting per query, the split is stored once as a tree and reused, turning O(n) range queries into O(log n).
-- **Karatsuba multiplication** and **Strassen's algorithm** win by reducing the number of subproblems (3 instead of 4, 7 instead of 8)so the branching factor `a` drops and the exponent falls with it.
+- **Segment trees** ([Chapter 23](../volume-4/ch23-advanced-competitive-programming-data-structures.md)) are divide-and-conquer materialized. Rather than re-splitting per query, the split is stored once as a tree and reused, turning O(n) range queries into O(log n).
+- **Karatsuba multiplication** and **Strassen's algorithm** win by reducing the number of subproblems (3 instead of 4, 7 instead of 8) so the branching factor `a` drops and the exponent falls with it.
 - **Deep recursion** on user-controlled input is a stack-overflow bug. An explicit stack is not just a style preference.
 
 ## 21.2 Dynamic Programming
@@ -42,6 +42,8 @@ Dynamic programming applies when subproblems **overlap**: the case where plain d
 **Memoization** (top-down) uses a hash table, recursion, and computes only reachable subproblems. **Tabulation** (bottom-up) uses an array, iteration, and computes all of them. The tradeoff is concrete: memoization skips unreachable states, which matters when the state space is sparse; tabulation has no recursion overhead and far better cache locality, which usually makes it faster when the state space is dense.
 
 ```python
+from functools import lru_cache
+
 # Memoized: sparse state space, natural recursion, hash table lookup per call
 @lru_cache(maxsize=None)
 def lcs(i, j):
@@ -64,7 +66,7 @@ def lcs_table(a, b):
     return prev[len(b)]
 ```
 
-The rolling-row trick in the second version is the most broadly useful DP optimization there is: if a row depends only on the previous row, only two rows need to exist. An O(m·n) table becomes O(min(m,n)) space. Sequence alignment on genomes is feasible because of this.
+The rolling-row trick in the second version is the most broadly useful DP optimization there is: if a row depends only on the previous row, only two rows need to exist. An O(m·n) table becomes O(min(m,n)) space. Rolling rows give only the optimal *score*, though, because the rows needed to trace back the alignment are gone. Recovering the alignment itself in linear space takes Hirschberg's algorithm (1975), which combines the rolling-row pass with divide and conquer, and that is what makes long sequence alignment feasible.
 
 Structures that change what DP can do:
 
@@ -92,9 +94,9 @@ Look at the three examples through their structures:
 | Kruskal's MST | Add cheapest edge that doesn't cycle | Sort + **union-find** | O(E log E) |
 | Interval scheduling | Take earliest finish time | Sort by end time | O(n log n) |
 
-Kruskal's is the interesting row, because its bookkeeping is not "what's cheapest" (sorting answers that once)but "would this edge create a cycle?" Union-find answers it in near-constant amortized time, α(n), and without union-find the cycle check would be a graph traversal per edge and the algorithm would be O(E·V). A different question needs a different structure.
+Kruskal's is the interesting row, because its bookkeeping is not "what's cheapest" (sorting answers that once) but "would this edge create a cycle?" Union-find answers it in near-constant amortized time, α(n), and without union-find the cycle check would be a graph traversal per edge and the algorithm would be O(E·V). A different question needs a different structure.
 
-**Greedy is only correct when the problem has the right structure**, and that is a genuine mathematical condition, not a hopeful assumption. The **matroid** property guarantees it. Kruskal's is correct because forests of a graph form a matroid. Absent such a property, greedy produces plausible wrong answers: it fails on 0/1 knapsack, on set cover (though it gives a ln n approximation), and on shortest paths with negative edges, which is exactly why Dijkstra requires non-negative weights. A greedy algorithm that is *nearly* right is often worse than an obviously wrong one, because nobody notices.
+**Greedy is only correct when the problem has the right structure**, and that is a genuine mathematical condition, not a hopeful assumption. The **matroid** property is one sufficient condition: Kruskal's is correct because the forests of a graph form a matroid. Other greedy algorithms, such as Huffman coding and interval scheduling, are proved correct by an exchange argument instead. Absent such a property, greedy produces plausible wrong answers: it fails on 0/1 knapsack, on set cover (though it gives a ln n approximation), and on shortest paths with negative edges, which is exactly why Dijkstra requires non-negative weights. A greedy algorithm that is *nearly* right is often worse than an obviously wrong one, because nobody notices.
 
 ## 21.4 Backtracking
 
@@ -127,9 +129,9 @@ The three sets are the data-structure decision. Checking conflicts by scanning p
 Structures that make backtracking practical:
 
 - **Bitmasks** replace those sets entirely for small n. `cols | diag1 | diag2` in three integers, with conflict-checking and undo as single instructions. This is the standard fast N-Queens.
-- **Dancing Links (DLX)**: Knuth's doubly-linked-list technique for exact cover, where removing and *restoring* a row or column are both O(1) pointer updates. It is the fastest known general Sudoku and pentomino solver, and it exists entirely because of how cheap its undo is.
+- **Dancing Links (DLX)**: Knuth's doubly-linked-list technique for exact cover, where removing and *restoring* a row or column are both O(1) pointer updates. Knuth named and popularized it in 2000, crediting the link-restoring trick to Hitotsumatsu and Noshita (1979). It is an elegant general exact-cover solver for Sudoku and pentomino puzzles (specialized bitwise and SAT-based Sudoku solvers are faster), and it exists entirely because of how cheap its undo is.
 - **Union-find with rollback** ([Chapter 23](../volume-4/ch23-advanced-competitive-programming-data-structures.md)) provides undoable connectivity for search over graph states.
-- **Trie**: in word search and Boggle solvers, a trie prunes the moment a prefix cannot extend to any word, which collapses the search space dramatically.
+- **Trie**: in word search and Boggle solvers, a trie prunes the moment a prefix cannot extend to any word, which collapses the search space dramatically. The same pruning constrains language-model decoding: generative retrieval systems such as GENRE (De Cao et al., 2021) walk a prefix trie of valid outputs during beam search, so the model can only emit strings that exist (see [Chapter 34](../volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)).
 
 Constraint propagation deserves mention as the general principle: the more work you do to detect a dead end early, the smaller the tree. This is why SAT solvers spend most of their time in propagation rather than search.
 
@@ -179,4 +181,4 @@ And the thread running through all of them: **identify the question the algorith
 ## Where this connects
 
 - [Chapter 9: Heaps and Priority Queues](../volume-1/ch09-heaps-and-priority-queues.md). The priority queue behind every greedy algorithm
-- [Chapter 11: Graphs—Modeling Relationships](../volume-2/ch11-graphs-modeling-relationships.md). The graph algorithms these paradigms produce
+- [Chapter 11: Graphs: Modeling Relationships](../volume-2/ch11-graphs-modeling-relationships.md). The graph algorithms these paradigms produce

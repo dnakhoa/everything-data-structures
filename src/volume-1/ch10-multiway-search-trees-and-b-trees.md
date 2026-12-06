@@ -28,6 +28,12 @@ A B-tree of order m satisfies:
 4. A node with k children contains k-1 keys
 5. All leaves appear at the same depth
 
+**Height bound.** Let t = ⌈m/2⌉, the minimum number of children of an internal non-root node. The root has at least 2 children, so level 1 has at least 2 nodes, level 2 at least 2t, and level h at least 2t^(h−1). Each non-root node holds at least t − 1 keys, so a tree of height h holds n ≥ 1 + 2(t^h − 1) keys, which gives:
+
+h ≤ log_t((n + 1) / 2)
+
+With m = 1000 (t = 500) and a billion keys, h ≤ 3: four levels, and the top two usually stay cached in memory.
+
 ```
 B-tree of order 5 (max 4 keys, 5 children):
         ┌───────────────┐
@@ -68,14 +74,15 @@ def btree_search(node, key):
 1. Find leaf where key belongs
 2. Insert key (split if node is full)
 
+This top-down version splits every full node it meets on the way down, so a parent always has room for the median that a split pushes up. It needs MAX_KEYS = 2t − 1 (odd) for some minimum degree t, an order m = 2t tree, so that a full node has a single median key. Splitting the root is the only way the tree grows taller, which is why all leaves stay at the same depth.
+
 ```python
 def btree_insert(root, key):
     if len(root.keys) == MAX_KEYS:
-        # Split root
-        new_root = split_root(root)
-        root = new_root
-
-    return _insert(root, key)
+        # Split root: the only operation that adds a level
+        root = split_root(root)
+    _insert(root, key)
+    return root  # Caller must keep the (possibly new) root
 
 def _insert(node, key):
     i = 0
@@ -97,7 +104,7 @@ def _insert(node, key):
 When a node is full, split it:
 
 ```
-Full node with 4 keys (max):
+Full node with 5 keys (MAX_KEYS for t = 3):
     ┌─────────────────┐
     │10│20│30│40│50│  ← Split into:
     └─────────────────┘
@@ -111,6 +118,26 @@ Full node with 4 keys (max):
        └───────┘
 ```
 
+### Deletion
+
+Deletion must keep every non-root node at least half full (at least ⌈m/2⌉ − 1 keys). It always removes a key from a leaf:
+
+1. **Find the key.** If it is in an internal node, replace it with its inorder predecessor (the largest key in the subtree to its left) or successor, which always sits in a leaf, and delete that key from the leaf instead.
+2. **If the leaf still has enough keys, stop.**
+3. **Borrow.** If an adjacent sibling has a key to spare, rotate through the parent: the separating key in the parent moves down into the deficient node, and the sibling's nearest key moves up to replace it.
+4. **Merge.** Otherwise both siblings are at the minimum. Combine the deficient node, the separating parent key and the sibling into one node, which is at most full. The parent has lost a key and may now be deficient itself, so repeat steps 2 to 4 one level up.
+5. **Shrink.** If the merges reach the root and leave it with no keys, its single child becomes the new root and the tree loses a level.
+
+```
+Delete 20 (order 5, minimum 2 keys per non-root node):
+
+        [30]                          [40]
+       /    \        borrow          /    \
+  [10 20]  [40 50 60]   →       [10 30]  [50 60]
+```
+
+The leaf [10 20] would drop to one key, so 30 comes down from the parent and 40 moves up from the sibling. Deletion, like insertion, touches O(h) = O(log_t n) nodes. Production systems often relax step 4: PostgreSQL, for example, does not merge B-tree pages as they become partly empty, and reclaims a page only once it is completely empty.
+
 ## 10.4 B+ Trees
 
 B+ trees are optimized for range queries, common in databases.
@@ -119,21 +146,22 @@ B+ trees are optimized for range queries, common in databases.
 
 1. Only leaves store data/values; internal nodes store only keys
 2. Leaves are linked (usually doubly-linked)
-3. Internal nodes are routing nodes (like telephone switching)
+3. Internal nodes are routing nodes: their keys are copies used only to choose a child, and every real key also appears in a leaf
 
 ```
-B+ Tree (internal nodes):
-        ┌───────────────────┐
-        │   20  │  40  │ 60 │
-        └───────────────────┘
-        /     │     │     \
-    [0-20) [20-40) [40-60) [60+)
+B+ Tree (internal node):
+          ┌────┬────┬────┐
+          │ 20 │ 40 │ 60 │
+          └────┴────┴────┘
+         /     │    │     \
+    keys < 20  │    │    keys ≥ 60
+          20 ≤ k < 40   40 ≤ k < 60
 
-Leaves (linked for range queries):
-┌──────┬──────┬──────┐    ┌──────┬──────┐
-│10│15│25│30│35│ → │40│50│ → NULL
-└──────┴──────┴──────┘    └──────┴──────┘
+Leaves (linked for range queries), one per child:
+[10 15] → [25 30 35] → [40 50] → [60 70] → NULL
 ```
+
+A range scan for 25 ≤ k ≤ 50 descends once to the leaf holding 25, then follows leaf links rightward until it passes 50, never revisiting internal nodes.
 
 Advantages:
 - More keys fit in internal nodes (higher fan-out, shallower)
@@ -142,9 +170,9 @@ Advantages:
 
 ## 10.5 B* Trees
 
-B* trees modify B-trees to keep nodes at least 2/3 full:
-- Split only when two sibling nodes are full
-- Redistribute between siblings before splitting
+B* trees (described by Knuth in 1973) modify B-trees to keep nodes at least 2/3 full:
+- Redistribute keys into a sibling with room before splitting
+- Split only when a node and its sibling are both full, turning two full nodes into three nodes that are each about 2/3 full
 - More space-efficient than B-trees
 
 ## 10.6 2-3 Trees and 2-3-4 Trees
@@ -161,26 +189,28 @@ B* trees modify B-trees to keep nodes at least 2/3 full:
       │               /│\
 ```
 
-These are conceptual foundations for understanding B-trees and for implementing in-memory balanced trees.
+2-3-4 trees are B-trees of order 4: they add a 4-node with 3 keys and 4 children. Inserting into a 4-node splits it, sending the middle key up, exactly as in Section 10.3.
+
+These are conceptual foundations for understanding B-trees and for implementing in-memory balanced trees. A red-black tree is a binary encoding of a 2-3-4 tree, with red links joining the keys of one multiway node; Chapter 8 shows the mapping and how each red-black case corresponds to a split, borrow or merge here.
 
 ## 10.7 Real-World Applications
 
 **Database Systems**:
 - MySQL (InnoDB): B+ trees
-- PostgreSQL: B+ trees (primary), other indexes
+- PostgreSQL: the default index type is a Lehman and Yao B-link tree, a B+ tree with right-sibling links for concurrent access; GiST, GIN, BRIN, SP-GiST and hash indexes cover other access patterns
 - Oracle: B+ trees, B* trees
 - SQL Server: B+ trees
 
 **File Systems**:
-- NTFS (Windows): B+ trees
-- HFS+ (macOS): B-trees
-- ext4 (Linux): HTrees (generalized B+ trees)
-- ReiserFS: B-trees
+- NTFS (Windows): B+ trees for directory indexes
+- HFS+ (macOS before 2017): B-trees; APFS, its successor, also stores its metadata in B-trees
+- ext4 (Linux): HTree, a fixed-depth hashed B-tree variant, for large directories; extent trees for file block maps
+- ReiserFS: a B+ tree variant
 
-**Key-Value Stores**:
-- LevelDB: Skip list + SSTable with B-tree-like index
-- RocksDB: LSM trees (log-structured merge)
-- Cassandra: B+ trees (local), distributed indexes
+**Knowledge Graphs**:
+- RDF triple stores index each (subject, predicate, object) triple several times, once per useful key order (SPO, POS, OSP), so that any pattern with a known subject, predicate or object becomes a range scan. Apache Jena's TDB keeps each of these orderings in its own B+ tree (see [Chapter 35: Knowledge Graphs as Data Structures](../volume-6/ch35-knowledge-graphs-as-data-structures.md))
+
+Not every key-value store uses B-trees: LevelDB, RocksDB and Cassandra are LSM trees (Section 10.9), built from an in-memory sorted structure and immutable sorted files on disk.
 
 ## 10.8 Performance Characteristics
 
@@ -204,17 +234,18 @@ These are conceptual foundations for understanding B-trees and for implementing 
 - Used in Cassandra, RocksDB, LevelDB
 - Components: memtable (in-memory), SSTables (disk)
 
-**RD-tree** (Recursive Decomposition):
-- For multi-dimensional range queries
-- Used in geographic databases
+**R-tree** (Guttman, 1984):
+- A B-tree-like structure over rectangles: each internal entry stores the bounding box of its subtree
+- For multi-dimensional range and nearest-neighbor queries
+- Used in geographic databases (PostGIS spatial indexes are R-trees built on PostgreSQL's GiST framework)
 
 ## 10.10 Historical Context
 
-B-trees were introduced by Rudolf Bayer and Edward McCreight in 1970 at Boeing. The "B" stands for "balanced," "broad," or "Boeing" (depending on source).
+B-trees were introduced by Rudolf Bayer and Edward McCreight in 1970 at Boeing Scientific Research Laboratories ("Organization and Maintenance of Large Ordered Indices", published in Acta Informatica in 1972). The authors never settled what the "B" stands for; McCreight later listed "balanced," "Bayer" and "Boeing" among the candidates, and others have suggested "broad" or "bushy."
 
-The B+ tree variant was introduced shortly after, optimized for databases.
+The B+ tree variant appeared in the early 1970s, optimized for databases.
 
-Donald Comer provided the comprehensive analysis in his 1979 paper "The Ubiquitous B-Tree," showing how B-trees dominated database indexing.
+Douglas Comer's 1979 survey "The Ubiquitous B-Tree" (ACM Computing Surveys) showed how B-trees, and B+ trees in particular, had come to dominate database indexing.
 
 ---
 

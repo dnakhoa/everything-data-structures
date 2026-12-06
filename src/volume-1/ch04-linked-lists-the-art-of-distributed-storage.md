@@ -1,4 +1,4 @@
-# Chapter 4: Linked Lists—The Art of Distributed Storage
+# Chapter 4: Linked Lists: The Art of Distributed Storage
 
 ## 4.1 The Linked List Philosophy
 
@@ -91,6 +91,43 @@ Node* search(Node *head, element_type key) {
 ```
 Time: O(n)
 
+### In-Place Reversal
+
+Reversing a singly linked list needs no extra memory: walk the list once and flip each `next` pointer to point backwards. Three pointers are enough, because you must save the rest of the list before overwriting the link to it.
+
+```c
+Node* reverse(Node *head) {
+    Node *prev = NULL;
+    Node *current = head;
+    while (current != NULL) {
+        Node *next = current->next;  // Save the rest of the list
+        current->next = prev;        // Flip the link
+        prev = current;
+        current = next;
+    }
+    return prev;  // The old tail is the new head
+}
+```
+Time: O(n). Space: O(1).
+
+### Cycle Detection (Floyd's Tortoise and Hare)
+
+A corrupted or deliberately circular list never reaches NULL, so a naive traversal loops forever. Floyd's algorithm detects a cycle in O(n) time and O(1) space by moving two pointers at different speeds: if there is a cycle, the fast pointer eventually laps the slow one inside it.
+
+```c
+int has_cycle(Node *head) {
+    Node *slow = head, *fast = head;
+    while (fast != NULL && fast->next != NULL) {
+        slow = slow->next;          // One step
+        fast = fast->next->next;    // Two steps
+        if (slow == fast) return 1;
+    }
+    return 0;  // Fast pointer hit the end: no cycle
+}
+```
+
+To find where the cycle starts, reset one pointer to `head` after they meet and advance both one step at a time; they meet again at the first node of the cycle. The same two-speed idea finds the middle of a list in one pass: when the fast pointer reaches the end, the slow pointer is at the middle.
+
 ## 4.3 Doubly Linked Lists
 
 Each node contains data, a pointer to the next node, and a pointer to the previous node:
@@ -123,11 +160,11 @@ struct DNode {
 
 **Deletion (given node pointer):**
 ```cpp
-void delete_node(DNode *node) {
+void delete_node(DNode **head, DNode *node) {
     if (node->prev != NULL)
         node->prev->next = node->next;
     else
-        head = node->next;  // Was head
+        *head = node->next;  // Was head
 
     if (node->next != NULL)
         node->next->prev = node->prev;
@@ -166,44 +203,44 @@ Circular Singly:
     ↑                                                              │
     └──────────────────────────────────────────────────────────────┘
 
-Circular Doubly:
-NULL ◄────────────────────────────────────────────────────────────────► NULL
-  │     ┌────────┬────────┬───────┐    ┌────────┬────────┬───────┐    │
-  │     │  Prev  │  Data  │  Next │    │  Prev  │  Data  │  Next │    │
-  └────→│   ●    │   A    │   ────┼───→│   ────┤   B    │   ────┼───→│
-        └────────┴────────┴───────┘    └────────┴────────┴───────┘    │
-            ▲                                                              │
-            └──────────────────────────────────────────────────────────────┘
+Circular Doubly (no NULL anywhere):
+      ┌──────────────── B.next points to A ─────────────────┐
+      ▼                                                      │
+┌────────┬────────┬───────┐     ┌────────┬────────┬───────┐ │
+│  Prev  │  Data  │  Next │ ──→ │  Prev  │  Data  │  Next │─┘
+│   ●    │   A    │       │ ←── │        │   B    │       │
+└───┼────┴────────┴───────┘     └────────┴────────┴───────┘
+    │                                ▲
+    └──────── A.prev points to B ────┘
 ```
 
 ### Applications
 
-**Round-Robin Scheduling**: Each process gets equal CPU time
-**Circular Buffers**: Efficient producer-consumer patterns
+**Round-Robin Scheduling**: Each process gets a turn in a fixed cycle
 **Music Playlists**: Seamless looping
-**Undo/Redo History**: Recent actions cycle through
+**Turn Order in Games**: The next player is always `current->next`
+**Josephus Problem**: Repeatedly removing every k-th element from a ring
 
 ## 4.5 The Sentinel's Guard
 
 Sentinel nodes (dummy nodes) simplify boundary conditions by eliminating null checks:
 
-```c
-// Without sentinel - careful null handling
-void insert_first(Node **head, element_type data) {
-    Node *new_node = malloc(sizeof(Node));
-    new_node->data = data;
-    new_node->next = *head;
-    *head = new_node;
-}
+Compare deleting by key with and without a dummy head node. Without a sentinel, the first node needs its own branch because it has no predecessor (see `delete_node` in Section 4.2). With a sentinel, every real node has a predecessor, so one loop handles every case:
 
-// With sentinel - cleaner code
-void insert_after(Node *prev, element_type data) {
-    Node *new_node = malloc(sizeof(Node));
-    new_node->data = data;
-    new_node->next = prev->next;
-    prev->next = new_node;
+```c
+// With a head sentinel: dummy.next is the first real node
+void delete_key(Node *dummy, element_type key) {
+    Node *prev = dummy;
+    while (prev->next != NULL && prev->next->data != key)
+        prev = prev->next;
+    if (prev->next == NULL) return;   // Not found
+    Node *victim = prev->next;
+    prev->next = victim->next;        // Works even if victim was the first node
+    free(victim);
 }
 ```
+
+The same holds for insertion: inserting at the front is just `insert_after(dummy, x)`, and no function ever needs a `Node **head` parameter, because the sentinel itself never changes.
 
 Common sentinel patterns:
 - **Head sentinel**: Dummy node before first real element
@@ -237,8 +274,8 @@ while (current != NULL) {
 }
 ```
 
-**Advantages**: 50% space reduction for pointers
-**Disadvantages**: Can't traverse backwards without storing previous pointer, debugging is harder
+**Advantages**: 50% space reduction for pointers. Traversal still works in both directions: start from the tail with prev = NULL and the same loop walks backwards.
+**Disadvantages**: A node pointer alone is not enough to delete or insert next to a node, because you also need one neighbor's address to decode npx. Garbage collectors and pointer-checking tools cannot see the hidden pointers, and debugging is harder.
 
 ## 4.7 Unrolled Linked Lists
 
@@ -246,7 +283,7 @@ Each node contains multiple elements in a small array:
 
 ```
 ┌────────┬───────┐    ┌────────┬───────┐
-│ 4 │ A │ B │ C │ ──┼─→│ 2 │ D │ E │ ──┼─→ NULL
+│ 3 │ A │ B │ C │ ──┼─→│ 2 │ D │ E │ ──┼─→ NULL
 │ elements│       │    │ elements│       │
 └────────┴───────┘    └────────┴───────┘
 ```
@@ -255,18 +292,18 @@ Each node contains multiple elements in a small array:
 - Better cache locality (multiple elements per node)
 - Less pointer overhead
 - Faster iteration
-- Still O(1) insertion at arbitrary positions (with smaller shift)
+- Cheap insertion once the position is found: with node capacity B, locating a position costs O(n/B) node hops, and inserting shifts at most B elements within one node (splitting it if full)
 
-**Used in**: CD-ROM filesystems (directory entries), Kyoto Cabinet database, Lua's table implementation
+**Used in**: Redis lists, whose quicklist encoding (since Redis 3.2) is a doubly linked list of compact array nodes (listpacks since Redis 7.0)
 
 ## 4.8 Performance Characteristics
 
 | Operation | Singly | Doubly | Circular | Unrolled |
 |-----------|--------|--------|----------|----------|
 | Insert at Head | O(1) | O(1) | O(1) | O(1)* |
-| Insert at Tail | O(1)* | O(1) | O(1) | O(1)* |
+| Insert at Tail | O(1)* | O(1)* | O(1) | O(1)* |
 | Delete at Head | O(1) | O(1) | O(1) | O(1)* |
-| Delete at Tail | O(n) | O(1) | O(1)* | O(1)* |
+| Delete at Tail | O(n) | O(1)* | O(n) singly, O(1) doubly | O(1)* |
 | Delete at Position | O(n) | O(n)* | O(n) | O(n)* |
 | Search | O(n) | O(n) | O(n) | O(n) |
 | Memory Overhead | Low | Medium | Low | Low-Medium |
@@ -311,12 +348,16 @@ Each node contains multiple elements in a small array:
 - Browser history (back/forward buttons)
 - Undo/redo functionality
 - Text buffer implementation (lines as linked list)
+- LRU caches: a hash map from key to node plus a doubly linked list in recency order. A hit unlinks the node and moves it to the front in O(1); eviction removes the tail in O(1)
+
+**AI Systems**:
+- LLM inference servers reuse cached attention state (KV-cache blocks) across requests that share a prompt prefix and evict blocks in least-recently-used order. vLLM keeps its free blocks in a doubly linked queue for exactly this reason: a block that gets reused can be unlinked from the middle in O(1) (see [Chapter 37: Inside the Model Server](../volume-6/ch37-inside-the-model-server.md))
 
 ## 4.11 Historical Context
 
 The linked list was invented by Allen Newell, Cliff Shaw, and Herbert A. Simon at RAND Corporation in 1956, as part of the development of the Information Processing Language (IPL), the first AI programming language.
 
-John McCarthy introduced the concept of "linked list" and "car/cdr" (contents of address/register and contents of decrement/register) in LISP (1958), where lists are the fundamental data structure.
+John McCarthy made linked lists the fundamental data structure of LISP (1958). Its car and cdr operations are named after fields of an IBM 704 word: "Contents of the Address part of Register" and "Contents of the Decrement part of Register".
 
 The doubly linked list emerged later as programmers recognized the need for bidirectional traversal.
 
@@ -324,5 +365,5 @@ The doubly linked list emerged later as programmers recognized the need for bidi
 
 ## Where this connects
 
-- [Chapter 3: Arrays—The Foundation of Contiguous Storage](ch03-arrays-the-foundation-of-contiguous-storage.md). The contiguous alternative, and when it wins
+- [Chapter 3: Arrays: The Foundation of Contiguous Storage](ch03-arrays-the-foundation-of-contiguous-storage.md). The contiguous alternative, and when it wins
 - [Chapter 18: Concurrent Data Structures](../volume-3/ch18-concurrent-data-structures.md). Why lock-free versions of these structures are hard

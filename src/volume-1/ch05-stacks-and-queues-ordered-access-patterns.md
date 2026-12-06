@@ -1,4 +1,4 @@
-# Chapter 5: Stacks and Queues—Ordered Access Patterns
+# Chapter 5: Stacks and Queues: Ordered Access Patterns
 
 ## 5.1 Stacks: The LIFO Principle
 
@@ -141,7 +141,7 @@ Result: 1
 
 **Infix to Postfix Conversion** (Shunting-yard algorithm):
 - Numbers: output immediately
-- Operators: pop operators with higher precedence, then push
+- Operators: pop operators with higher precedence, or equal precedence if the incoming operator is left-associative, then push (without the equal-precedence rule, 8 / 2 / 2 would become 8 / (2 / 2))
 - Left parenthesis: push
 - Right parenthesis: pop until left parenthesis
 
@@ -207,10 +207,12 @@ void redo(Editor *ed) {
 Depth-first search, maze solving, and many recursive algorithms naturally use stacks:
 
 ```c
-void solve_maze(int maze[][], int start_x, int start_y) {
+void solve_maze(int maze[ROWS][COLS], int start_x, int start_y) {
     Stack path;
     init(&path);
-    push(&path, (Point){start_x, start_y});
+    Point start = {start_x, start_y};
+    mark_visited(maze, start);
+    push(&path, start);
 
     while (!is_empty(&path)) {
         Point p = peek(&path);
@@ -297,16 +299,21 @@ int dequeue(CircularQueue *q) {
 ```
 
 ```
-Enqueue 4, 5, 6, then dequeue twice, then enqueue 7:
-         front
-            │
-            ▼
+MAX_SIZE = 6, starting from front = rear = 4.
+Enqueue 4, 5, 6 (6 wraps to index 0), dequeue twice (removes 4 and 5),
+then enqueue 7:
+ front
+   │
+   ▼
 ┌────┬────┬────┬────┬────┬────┐
-│ 6  │ 7  │ -- │ -- │ 4  │ 5  │
+│ 6  │ 7  │ -- │ -- │ -- │ -- │
 └────┴────┴────┴────┴────┴────┘
-                        │
-                       rear
+  0    1    2    3    4    5
+             ▲
+            rear (next free slot)
 ```
+
+Note that `is_full` treats the queue as full when only one slot is free. That sacrificed slot is what lets `front == rear` mean "empty" unambiguously, so this queue holds at most MAX_SIZE − 1 elements. Keeping a separate count is the alternative.
 
 ### Linked List Queue
 
@@ -341,6 +348,28 @@ int dequeue(LinkedQueue *q) {
 }
 ```
 
+### Queue From Two Stacks
+
+A queue can be built from two stacks, which matters in purely functional languages (where an immutable linked list is the natural stack) and is a classic exercise in amortized analysis. Push new items onto an `inbox` stack. To dequeue, pop from an `outbox` stack; if the outbox is empty, first pop everything from the inbox and push it onto the outbox, which reverses the order so the oldest item is on top.
+
+```python
+class TwoStackQueue:
+    def __init__(self):
+        self.inbox = []
+        self.outbox = []
+
+    def enqueue(self, x):
+        self.inbox.append(x)
+
+    def dequeue(self):
+        if not self.outbox:
+            while self.inbox:
+                self.outbox.append(self.inbox.pop())
+        return self.outbox.pop()  # Raises IndexError if the queue is empty
+```
+
+A single dequeue can cost O(n) when it triggers the transfer, but each element is pushed and popped at most twice in total (once per stack), so any sequence of n operations costs O(n): O(1) amortized per operation.
+
 ## 5.6 Double-Ended Queue (Deque)
 
 A deque allows insertion and deletion at both ends:
@@ -362,8 +391,33 @@ int pop_back(Deque *d);
 **Applications:**
 - Implementing both stacks and queues
 - Palindrome checking
-- A-Steal algorithm (parallel task scheduling)
-- Text editor undo/redo (two deques)
+- Work-stealing schedulers (Cilk, Java's ForkJoinPool): each worker pushes and pops tasks at one end of its own deque while idle workers steal from the other end; the Chase-Lev deque (2005) is a well-known lock-free design for this
+- Bounded undo history: push new actions at one end, drop the oldest from the other end when the limit is reached
+
+### Monotonic Deque: Sliding-Window Maximum
+
+Given an array and a window size k, report the maximum of every window of k consecutive elements. Recomputing each window costs O(nk). A deque of indices whose values are kept in decreasing order does it in O(n): before adding a new element, pop smaller values from the back, since they can never be a window maximum again while the new, larger element is in the window; pop indices from the front once they slide out of the window. The front is always the current maximum.
+
+```python
+from collections import deque
+
+def sliding_window_max(values, k):
+    window = deque()  # Indices; their values decrease from front to back
+    result = []
+    for i, v in enumerate(values):
+        while window and values[window[-1]] <= v:
+            window.pop()
+        window.append(i)
+        if window[0] <= i - k:
+            window.popleft()
+        if i >= k - 1:
+            result.append(values[window[0]])
+    return result
+
+# sliding_window_max([1, 3, -1, -3, 5, 3, 6, 7], 3) == [3, 3, 5, 5, 6, 7]
+```
+
+Each index is appended and removed at most once, so the total work is O(n). The same idea with a plain stack (a *monotonic stack*) answers "next greater element" for every position in one pass.
 
 ## 5.7 Priority Queues
 
@@ -385,11 +439,11 @@ typedef struct {
 - Insert: O(log n)
 - Extract min/max: O(log n)
 - Peek: O(1)
-- Decrease/increase key: O(log n) or O(1) with index
+- Decrease/increase key: O(log n) in a binary heap (it also needs an index from item to array position to find the item)
 
 **Implementations:**
 - Binary heap: Most common, O(log n) worst case
-- Fibonacci heap: O(1) amortized insert, used in Dijkstra's algorithm
+- Fibonacci heap: O(1) amortized insert and decrease-key, which gives Dijkstra's algorithm O(E + V log V)
 - Binomial heap: O(log n) all operations, useful for meldable priority queues
 - Array (sorted): O(1) extract-min, O(n) insert
 - Array (unsorted): O(n) extract-min, O(1) insert
@@ -422,6 +476,8 @@ Operating systems use queues to manage processes:
 - I/O queues: Processes waiting for devices
 - Priority queues: Real-time scheduling
 
+LLM inference servers follow the same pattern. A server such as vLLM keeps incoming requests in a FIFO waiting queue and a set of running requests; at every decoding step its scheduler admits requests from the front of the waiting queue while GPU memory for their KV caches allows, and pushes preempted requests back to the front so they resume first. This "continuous batching" is a queue discipline more than a model feature (see [Chapter 37: Inside the Model Server](../volume-6/ch37-inside-the-model-server.md)).
+
 ### Print Spooling
 
 Multiple print jobs go into a queue; printers process them in order (or by priority).
@@ -438,24 +494,29 @@ def producer(queue):
     for i in range(10):
         queue.put(i)  # Blocks if queue full
 
-def consumer(queue):
+def consumer(queue, results):
     while True:
         item = queue.get()  # Blocks if queue empty
-        process(item)
+        results.append(item * item)  # stand-in for real work
         queue.task_done()
 
-queue = Queue()
-threading.Thread(target=producer, args=(queue,)).start()
-threading.Thread(target=consumer, args=(queue,)).start()
+queue = Queue(maxsize=5)  # Bounded, so put() really can block
+results = []
+p = threading.Thread(target=producer, args=(queue,))
+p.start()
+threading.Thread(target=consumer, args=(queue, results), daemon=True).start()
+p.join()      # All items enqueued...
+queue.join()  # ...and every one processed (task_done called for each)
+print(results)  # [0, 1, 4, 9, 16, 25, 36, 49, 64, 81]
 ```
 
 ## 5.9 Historical Context
 
-The stack and queue concepts emerged in the 1950s as programmers recognized common access patterns. Alan Turing's 1949 work on subroutine linkage predated formal stack concepts, the call stack was an informal but essential mechanism.
+The stack and queue concepts emerged in the 1940s and 1950s as programmers recognized common access patterns. Alan Turing's 1945 report on the ACE computer described subroutine return through operations he called BURY and UNBURY, an early form of the call stack. David Wheeler's 1949 "Wheeler jump" on EDSAC handled subroutine linkage without one.
 
-The term "stack" became standard in the 1960s, replacing earlier terms like "pushdown list." The queue concept was formalized alongside it.
+Friedrich L. Bauer and Klaus Samelson filed a patent on the "Kellerprinzip" (stack principle) for evaluating expressions in 1957. The term "stack" became standard in the 1960s, replacing earlier terms like "pushdown list." The queue concept was formalized alongside it.
 
-Edsger Dijkstra's 1968 paper on " cooperating sequential processes" introduced semaphores and discussed bounded buffers (producer-consumer) as fundamental synchronization problems.
+Edsger Dijkstra's "Cooperating Sequential Processes" (manuscript EWD123, 1965; published 1968) introduced semaphores and discussed bounded buffers (producer-consumer) as fundamental synchronization problems.
 
 ---
 

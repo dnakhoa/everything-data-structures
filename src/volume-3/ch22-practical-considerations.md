@@ -53,12 +53,12 @@ What matters is what those names are *actually implemented as*, because the name
 |-----------|----------------|---------------|
 | Python `dict` | Open addressing, compact + insertion-ordered since 3.7 | Ordering is a language guarantee now, not an accident |
 | Python `list` | Dynamic array, ~1.125× growth | `insert(0, x)` is O(n), use `collections.deque` |
-| Java `HashMap` | Chaining; buckets become red-black trees past 8 entries | The treeification defends against collision DoS |
+| Java `HashMap` | Chaining; a bucket becomes a red-black tree past 8 entries once the table has at least 64 buckets (smaller tables resize instead) | The treeification defends against collision DoS |
 | Java `TreeMap` | Red-black tree | Sorted iteration, `floorKey`/`ceilingKey` |
 | C++ `std::map` | Red-black tree | Ordered, `unordered_map` is the hash table |
 | C++ `std::vector` | Dynamic array, typically 1.5–2× growth | `reserve()` when the size is known |
 | C++ `std::list` | Doubly linked | Almost always the wrong choice; `vector` wins even for middle insertion at small n |
-| Go `map` | Open addressing with 8-slot buckets | Iteration order is *deliberately randomized* |
+| Go `map` | Swiss table with 8-slot groups since Go 1.24; chained 8-slot buckets before | Iteration order is *deliberately randomized* |
 | Rust `HashMap` | SwissTable (hashbrown), SipHash by default | Swap in `FxHash` for non-adversarial internal use |
 | Rust `BTreeMap` | B-tree, not a BST | Cache-friendlier than a red-black tree |
 | JS `Object` vs `Map` | Hidden classes vs real hash map | `Map` for dynamic keys; `Object` keys are strings/symbols |
@@ -67,7 +67,7 @@ Three practical notes that catch people repeatedly:
 
 - **Go randomizes map iteration order on purpose**, so that code cannot come to depend on it. If you need order, sort the keys.
 - **Rust's default hasher is SipHash**, chosen to resist collision attacks, and it is measurably slower than a non-cryptographic hash. For internal maps with trusted keys, `FxHashMap` is often 2× faster.
-- **C++ `std::list` is nearly always a mistake.** The textbook case for a linked list (cheap insertion in the middle)loses to `std::vector` at surprisingly large n, because finding the insertion point requires a traversal and the traversal is cache-hostile. Measure before believing otherwise.
+- **C++ `std::list` is nearly always a mistake.** The textbook case for a linked list (cheap insertion in the middle) loses to `std::vector` at surprisingly large n, because finding the insertion point requires a traversal and the traversal is cache-hostile. Measure before believing otherwise.
 
 ## 22.3 Performance Optimization
 
@@ -88,7 +88,7 @@ An instructions-per-cycle figure below ~1.0 with a high cache-miss rate means th
 
 1. **Better algorithm or structure.** O(n²) → O(n log n) beats every constant-factor trick combined. This is where the leverage is, and the rest of this book is about it.
 2. **Better memory layout.** Struct-of-arrays over array-of-structs; contiguous over pointer-chasing; shrink the hot struct so more fits per cache line. Often 2–10×.
-3. **Fewer allocations.** Pre-size containers (`reserve`, `make([]T, 0, n)`). Reuse buffers. Arena-allocate objects with a shared lifetime. Allocation is rarely the headline cost, but allocation *churn* wrecks locality and GC pause times.
+3. **Fewer allocations.** Pre-size containers (`reserve`, `make([]T, 0, n)`). Reuse buffers. Arena-allocate objects with a shared lifetime. Allocation is rarely the headline cost, but allocation *churn* wrecks locality and GC pause times. Fixed-size block allocation is also the cure for fragmentation: vLLM's PagedAttention stores each request's KV cache in fixed-size blocks rather than one contiguous reservation sized for the longest possible output, which is what lets an LLM server pack many more concurrent requests into GPU memory ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
 4. **Batching.** Amortize per-operation overhead, one bulk insert instead of n inserts, one syscall instead of n.
 5. **Micro-optimization.** Branch elimination, SIMD, intrinsics. Real, but last, and easily undone by the next compiler version.
 
@@ -158,7 +158,7 @@ def test_search_agrees(items, probe):
     assert mine.contains(probe) == (probe in items)
 ```
 
-That first pattern (**model-based testing against a simple, obviously-correct reference implementation**)is the most effective single technique for validating a data structure. Your red-black tree should behave exactly like a sorted list; your LRU cache should behave exactly like an ordered dict with manual eviction. The reference can be absurdly slow; it only has to be right.
+That first pattern (**model-based testing against a simple, obviously-correct reference implementation**) is the most effective single technique for validating a data structure. Your red-black tree should behave exactly like a sorted list; your LRU cache should behave exactly like an ordered dict with manual eviction. The reference can be absurdly slow; it only has to be right.
 
 Hypothesis (Python), QuickCheck (Haskell), proptest (Rust), and jqwik (Java) all shrink failing cases automatically, so a failure on a 500-element list is reported as the 3-element list that actually breaks it.
 
@@ -174,7 +174,7 @@ def to_dot(node, out):
             to_dot(child, out)
 ```
 
-**For memory bugs** (use-after-free, double-free, buffer overruns in hand-written C structures)reach for the sanitizers rather than reasoning: `-fsanitize=address` and `-fsanitize=undefined` find in seconds what code review misses for weeks. For concurrent structures, `-fsanitize=thread`, Java's JCStress, or Rust's `loom` are effectively mandatory; a race that has not manifested in testing is not a race that does not exist.
+**For memory bugs** (use-after-free, double-free, buffer overruns in hand-written C structures) reach for the sanitizers rather than reasoning: `-fsanitize=address` and `-fsanitize=undefined` find in seconds what code review misses for weeks. For concurrent structures, `-fsanitize=thread`, Java's JCStress, or Rust's `loom` are effectively mandatory; a race that has not manifested in testing is not a race that does not exist.
 
 **A checklist for the specific bug classes that recur:**
 

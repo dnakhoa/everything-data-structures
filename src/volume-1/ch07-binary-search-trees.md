@@ -44,12 +44,13 @@ def bst_insert(root, key):
         return TreeNode(key)
     if key < root.key:
         root.left = bst_insert(root.left, key)
-    else:
+    elif key > root.key:
         root.right = bst_insert(root.right, key)
+    # Equal key: already present, so leave the tree unchanged
     return root
 ```
 
-Insert as leaf; find position by following search path.
+Insert as leaf; find position by following search path. Ignoring equal keys keeps the strict invariant of Section 7.1. A multiset can instead store a count in each node.
 
 ### Deletion
 
@@ -94,6 +95,67 @@ def max_value(node):
     return current
 ```
 
+### Successor and Predecessor
+
+The inorder successor of key k is the smallest key greater than k. Walk down from the root: whenever k is smaller than the current key, that node is a candidate successor and the answer can only be it or something in its left subtree; otherwise go right. No parent pointers are needed.
+
+```python
+def successor(root, key):
+    best = None
+    node = root
+    while node:
+        if key < node.key:
+            best = node          # Candidate; look for a smaller one on the left
+            node = node.left
+        else:
+            node = node.right
+    return best                  # None if key is the maximum
+```
+
+Predecessor is the mirror image. Both take O(h). The same walk with `<=` in place of `<` gives *ceiling* (smallest key ≥ k), and its mirror gives *floor*.
+
+### Range Queries
+
+Reporting every key in [lo, hi] is an inorder traversal that skips subtrees which cannot contain an answer:
+
+```python
+def range_query(node, lo, hi, out):
+    if node is None:
+        return
+    if lo < node.key:
+        range_query(node.left, lo, hi, out)
+    if lo <= node.key <= hi:
+        out.append(node.key)
+    if node.key < hi:
+        range_query(node.right, lo, hi, out)
+```
+
+This runs in O(h + k) for k reported keys, and the output comes out sorted. Ordered range queries are the main reason to choose a search tree over a hash table.
+
+### Order Statistics
+
+Store in each node the size of its subtree (`size = 1 + size(left) + size(right)`, kept up to date on every insert, delete and rotation). Then the k-th smallest key, and the rank of a key, take O(h):
+
+```python
+def size(node):
+    return node.size if node else 0
+
+def select(node, k):
+    # Return the k-th smallest key, with k counted from 0
+    while node:
+        left = size(node.left)
+        if k < left:
+            node = node.left
+        elif k == left:
+            return node.key
+        else:
+            k -= left + 1
+            node = node.right
+    return None
+```
+
+Rank is the same walk in reverse: add `size(left) + 1` every time the search goes right. On a balanced tree (Chapter 8) both are O(log n), which a hash table cannot offer at all.
+
 ## 7.3 BST Complexity Analysis
 
 | Operation | Average | Worst Case |
@@ -105,7 +167,7 @@ def max_value(node):
 | Successor/Predecessor | O(log n) | O(n) |
 | Traversal | O(n) | O(n) |
 
-**Average case** assumes randomly inserted keys, yielding approximately balanced trees with height ~log n.
+**Average case** assumes keys inserted in random order. The average node depth is then about 2 ln n ≈ 1.39 log₂ n, and the expected height is Θ(log n), about 4.31 ln n (Devroye, 1986): somewhat worse than a perfectly balanced tree, but still logarithmic.
 
 **Worst case** occurs when keys are inserted in sorted order:
 ```
@@ -121,7 +183,7 @@ Inserting: 1, 2, 3, 4, 5
             \
              5
 
-Height = n, operations = O(n)
+Height = n − 1 (counting edges, as in Chapter 6), operations = O(n)
 ```
 
 ## 7.4 Self-Balancing BSTs
@@ -134,7 +196,7 @@ Different balancing criteria define different tree families:
 
 | Tree Type | Balance Criterion |
 |-----------|------------------|
-| AVL | \|height(left) - height(right)\| ≤ 1 |
+| AVL | \|height(left) - height(right)\| ≤ 1 at every node |
 | Red-Black | Black-height balanced, no consecutive reds |
 | Splay | No explicit criterion, amortized O(log n) |
 | Weight-balanced | Size of subtrees within factor |
@@ -161,8 +223,14 @@ Threaded Tree:
       /     \
      1       8
 
-Threads shown as dashed:
-     1 ──→ 2 ──→ 4 ──→ 6 ──→ 8
+Threads (null pointers reused):
+     1.right → 2   (successor)
+     2.right → 4   (successor)
+     6.left  → 4   (predecessor)
+     8.left  → 6   (predecessor)
+To find a successor, follow a right thread directly, or follow a
+real right child and then left children to the leftmost node.
+Starting at 1, this visits 1, 2, 4, 6, 8 without a stack.
 ```
 
 Advantage: O(1) space for traversal (no stack)
@@ -175,15 +243,15 @@ Disadvantage: More complex insert/delete
 Combine BST property with random heap priorities:
 
 ```
-Treap example (priorities in parentheses):
-            (50)8
+Treap example (priorities in parentheses, smaller = higher):
+            (10)8
            /     \
-      (30)3      (70)10
+      (30)3      (40)10
         /   \        \
-    (20)1   (40)6   (80)14
+    (50)1   (60)6   (70)14
 ```
 
-The BST property holds on keys; heap property holds on priorities. Random priorities ensure expected O(log n) height.
+The BST property holds on keys; the min-heap property holds on priorities (every parent's priority is smaller than its children's). Random priorities ensure expected O(log n) height.
 
 ### Skip Lists as BST Alternative
 
@@ -191,18 +259,17 @@ Skip lists can be viewed as a probabilistic alternative to BSTs, with similar co
 
 ### AA-Trees
 
-Simplified red-black tree that only allows right children to be red:
+Simplified red-black tree that only allows right children to be red (Andersson, 1993):
 - Similar to 2-3 tree representation
-- Simpler delete (no complex cases)
+- Simpler delete (far fewer cases than a red-black tree)
 - O(log n) guaranteed
 
 ## 7.7 Applications of BSTs
 
-- **Ordered maps**: Python dict (but actually hash-based), C++ map, Java TreeMap
-- **Ordered sets**: Python set, C++ set, Java TreeSet
-- **Database indexes**: B+ trees (multi-level BSTs)
+- **Ordered maps**: C++ `std::map` and Java `TreeMap`, both red-black trees in the common implementations (Python's built-in dict is a hash table and has no ordered-map counterpart in the standard library)
+- **Ordered sets**: C++ `std::set`, Java `TreeSet`
+- **Database indexes**: B+ trees, the multiway generalization of BSTs (Chapter 10)
 - **Priority queues**: Can implement with additional min-pointer
-- **Finger trees**: For sequence operations with good complexity
 
 ## 7.8 Choosing BST vs Alternatives
 

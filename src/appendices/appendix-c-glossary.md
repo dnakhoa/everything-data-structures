@@ -34,9 +34,9 @@
 
 **Leaf**: A node with no children.
 
-**Sentinel**: A dummy node that removes special cases (an empty-list check, a null-pointer test)by guaranteeing a node always exists.
+**Sentinel**: A dummy node that removes special cases (an empty-list check, a null-pointer test) by guaranteeing a node always exists.
 
-**Tombstone**: A marker left in place of a deleted entry so that probe sequences in an open-addressed hash table are not broken.
+**Tombstone**: A marker left in place of a deleted entry so that probe sequences in an open-addressed hash table are not broken. In LSM trees and CRDTs, a deletion record that must outlive older copies of the data until compaction or garbage collection can safely drop both.
 
 ## Hashing
 
@@ -54,7 +54,7 @@
 
 **Cache Line**: The unit of transfer between memory and cache, typically 64 bytes. Reading one byte costs the same as reading its whole line.
 
-**Cache-Oblivious**: Achieving optimal I/O performance without knowing the block size. By being well-organized at every scale simultaneously.
+**Cache-Oblivious**: Achieving optimal I/O performance without knowing the block size, by being well-organized at every scale simultaneously.
 
 **External Memory Model**: A cost model counting block transfers rather than operations. Predicts real disk performance where the RAM model does not.
 
@@ -92,15 +92,15 @@
 
 **Consistent Hashing**: Mapping keys and nodes onto a ring so that adding or removing a node remaps only ~1/n of keys, rather than nearly all of them.
 
-**CRDT (Conflict-Free Replicated Data Type)**: A structure whose merge is commutative, associative, and idempotent, so replicas converge without coordination.
+**CRDT (Conflict-Free Replicated Data Type)**: A structure whose replicas converge without coordination. State-based CRDTs merge with a commutative, associative, idempotent join; operation-based CRDTs require concurrent operations to commute and causal, exactly-once delivery.
 
 **DHT (Distributed Hash Table)**: A hash table partitioned across many machines, with a routing protocol for locating the responsible node.
 
 **Eventual Consistency**: A guarantee that replicas converge given no further updates, with no bound on when.
 
-**Merkle Tree**: A tree of hashes where each node hashes its children, allowing two large datasets to be compared (and their differences located)in logarithmic work.
+**Merkle Tree**: A tree of hashes where each node hashes its children, allowing two large datasets to be compared (and their differences located) in logarithmic work.
 
-**Quorum**: A subset of replicas that must acknowledge an operation. Overlapping read and write quorums (R + W > N) give strong consistency.
+**Quorum**: A subset of replicas that must acknowledge an operation. Overlapping read and write quorums (R + W > N) mean every read sees at least one replica holding the latest acknowledged write, but only with strict (not sloppy) quorums, and the overlap alone does not make the system linearizable.
 
 **Vector Clock**: A per-replica counter vector that distinguishes causally-ordered updates from genuinely concurrent ones.
 
@@ -110,7 +110,7 @@
 
 **Count-Min Sketch**: A fixed-size frequency estimator over a stream, which overestimates but never underestimates.
 
-**HyperLogLog**: A cardinality estimator using the maximum leading-zero count of hashes, giving ~2% error in about 12KB regardless of set size.
+**HyperLogLog**: A cardinality estimator using the maximum leading-zero count of hashes, giving about 0.81% standard error in 12KB regardless of set size.
 
 **Rank / Select**: The two primitives underlying succinct structures. `rank(i)` counts 1-bits before position i; `select(k)` finds the position of the k-th 1-bit.
 
@@ -127,3 +127,37 @@
 **Suffix Array**: The sorted list of a string's suffix starting positions. Suffix-tree power at about 4 bytes per character rather than 20.
 
 **Trie**: A tree keyed by character position, where lookup costs O(key length) independent of how many keys are stored.
+
+## AI Systems
+
+**ANN (Approximate Nearest Neighbor) search**: Finding vectors close to a query without comparing against all of them, trading a little recall for orders of magnitude in speed ([Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
+
+**BM25**: The standard lexical relevance score over an inverted index, combining term frequency with saturation, inverse document frequency, and document-length normalization ([Chapter 34](../volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)).
+
+**BPE (Byte-Pair Encoding)**: A tokenizer that starts from bytes or characters and repeatedly merges the most frequent adjacent pair into a new token, giving a fixed vocabulary of subword units ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
+
+**Chunk**: A passage of a document, typically a few hundred tokens, embedded and indexed as the unit of retrieval ([Chapter 34](../volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)).
+
+**Context Window**: The maximum number of tokens a model can attend to in one request, which bounds how much retrieved text and memory can be supplied at once ([Chapter 36](../volume-6/ch36-agent-memory-as-data-structures.md)).
+
+**Embedding**: A fixed-length vector of floats produced by a model so that items with similar meaning lie close together under a distance such as cosine ([Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
+
+**GraphRAG**: Retrieval-augmented generation over a knowledge graph built from the corpus, often with community summaries, so answers can draw on relationships rather than single passages ([Chapter 35](../volume-6/ch35-knowledge-graphs-as-data-structures.md)).
+
+**HNSW (Hierarchical Navigable Small World)**: A layered proximity graph for ANN search; sparse upper layers act like skip-list express lanes over a dense bottom layer ([Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
+
+**IVF (Inverted File Index)**: An ANN index that clusters vectors around centroids and searches only the lists of the few centroids nearest the query ([Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
+
+**KV Cache**: The per-sequence store of attention keys and values for every token processed so far, kept so each new token does not recompute the whole prefix ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
+
+**PagedAttention**: Storing the KV cache in fixed-size blocks mapped through a per-sequence block table, virtual memory's page table applied to GPU memory ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
+
+**Prefix Cache**: Reuse of KV-cache blocks across requests that share a token prefix, such as a system prompt, typically indexed by a radix tree over token IDs ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
+
+**Product Quantization (PQ)**: Compressing a vector by splitting it into sub-vectors and replacing each with the ID of its nearest centroid in a small per-subspace codebook ([Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
+
+**Recall@k**: The fraction of the true k nearest neighbors (or relevant documents) that appear in the k results returned; the accuracy measure for ANN indexes ([Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
+
+**RRF (Reciprocal Rank Fusion)**: Merging ranked lists by summing 1/(k + rank) for each item across lists, with k typically 60; needs ranks only, not comparable scores ([Chapter 34](../volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)).
+
+**Triple Store**: A database of subject-predicate-object facts, usually indexed under several permutations of the three fields so any pattern is a range scan ([Chapter 35](../volume-6/ch35-knowledge-graphs-as-data-structures.md)).

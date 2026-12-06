@@ -24,7 +24,8 @@
 | Algorithms (4th ed.) | Sedgewick & Wayne | Introductory |
 | Introduction to Algorithms | CLRS | Foundational |
 | Guide to Competitive Programming | Laaksonen | Intermediate |
-| Competitive Programming Handbook | Halim & Halim | Intermediate |
+| Competitive Programmer's Handbook | Laaksonen | Intermediate (free) |
+| Competitive Programming 4 | Halim & Halim | Intermediate |
 | The Art of Computer Programming, Vol. 4A | Knuth | Advanced |
 | Compact Data Structures | Navarro | Research |
 | Purely Functional Data Structures | Okasaki | Research |
@@ -60,7 +61,6 @@
 - Finkel, R. A., & Bentley, J. L. (1974). Quad trees: A data structure for retrieval on composite keys. *Acta Informatica*, 4(1), 1–9.
 - Bentley, J. L. (1975). Multidimensional binary search trees used for associative searching. *Communications of the ACM*, 18(9), 509–517. *(KD-trees)*
 - Guttman, A. (1984). R-trees: A dynamic index structure for spatial searching. *SIGMOD*.
-- Malkov, Y. A., & Yashunin, D. A. (2016). Efficient and robust approximate nearest neighbor search using HNSW graphs. *arXiv:1603.09320*.
 
 **Persistence and functional structures**
 
@@ -94,16 +94,80 @@
 
 - Karger, D., et al. (1997). Consistent hashing and random trees. *STOC*.
 - Stoica, I., et al. (2001). Chord: A scalable peer-to-peer lookup service. *SIGCOMM*.
-- Holm, J., de Lichtenberg, K., & Thorup, M. (2001). Poly-logarithmic deterministic fully-dynamic algorithms. *Journal of the ACM*, 48(4), 723–760.
+- Maymounkov, P., & Mazières, D. (2002). Kademlia: A peer-to-peer information system based on the XOR metric. *IPTPS*.
 - DeCandia, G., et al. (2007). Dynamo: Amazon's highly available key-value store. *SOSP*.
 - Shapiro, M., Preguiça, N., Baquero, C., & Zawirski, M. (2011). Conflict-free replicated data types. *SSS*.
 - Corbett, J. C., et al. (2012). Spanner: Google's globally-distributed database. *OSDI*.
 - Kleppmann, M., & Beresford, A. R. (2017). A conflict-free replicated JSON datatype. *IEEE TPDS*, 28(10), 2733–2746.
+- Mirrokni, V., Thorup, M., & Zadimoghaddam, M. (2018). Consistent hashing with bounded loads. *SODA*.
+- Thaler, D. G., & Ravishankar, C. V. (1998). Using name-based mappings to increase hit rates. *IEEE/ACM Transactions on Networking*, 6(1), 1–14. *(Rendezvous hashing)*
+
+**Consensus, time, and consistency**
+
+- Lamport, L. (1978). Time, clocks, and the ordering of events in a distributed system. *Communications of the ACM*, 21(7), 558–565.
+- Fischer, M. J., Lynch, N. A., & Paterson, M. S. (1985). Impossibility of distributed consensus with one faulty process. *Journal of the ACM*, 32(2), 374–382.
+- Chandy, K. M., & Lamport, L. (1985). Distributed snapshots: Determining global states of distributed systems. *ACM Transactions on Computer Systems*, 3(1), 63–75.
+- Lamport, L. (1998). The part-time parliament. *ACM Transactions on Computer Systems*, 16(2), 133–169. *(Paxos)*
+- Gilbert, S., & Lynch, N. (2002). Brewer's conjecture and the feasibility of consistent, available, partition-tolerant web services. *ACM SIGACT News*, 33(2), 51–59.
+- Abadi, D. (2012). Consistency tradeoffs in modern distributed database system design. *IEEE Computer*, 45(2), 37–42. *(PACELC)*
+- Ongaro, D., & Ousterhout, J. (2014). In search of an understandable consensus algorithm. *USENIX ATC*. *(Raft)*
+- Kulkarni, S. S., Demirbas, M., Madappa, D., Avva, B., & Leone, M. (2014). Logical physical clocks. *OPODIS*. *(Hybrid logical clocks)*
+
+**Systems**
+
+- Kreps, J., Narkhede, N., & Rao, J. (2011). Kafka: A distributed messaging system for log processing. *NetDB Workshop*.
+- Bacon, D. F., et al. (2017). Spanner: Becoming a SQL system. *SIGMOD*.
+- Armbrust, M., et al. (2020). Delta Lake: High-performance ACID table storage over cloud object stores. *PVLDB*, 13(12), 3411–3424.
+- Elhemali, M., et al. (2022). Amazon DynamoDB: A scalable, predictably performant, and fully managed NoSQL database service. *USENIX ATC*.
+
+**Networking, load balancing, and measurement**
+
+- Azar, Y., Broder, A. Z., Karlin, A. R., & Upfal, E. (1994). Balanced allocations. *STOC*. *(Power of two choices)*
+- Nilsson, S., & Karlsson, G. (1999). IP-address lookup using LC-tries. *IEEE Journal on Selected Areas in Communications*, 17(6), 1083–1092.
+- Mitzenmacher, M. (2001). The power of two choices in randomized load balancing. *IEEE Transactions on Parallel and Distributed Systems*, 12(10), 1094–1104.
+- Das, A., Gupta, I., & Motivala, A. (2002). SWIM: Scalable weakly-consistent infection-style process group membership protocol. *DSN*.
+- Metwally, A., Agrawal, D., & El Abbadi, A. (2005). Efficient computation of frequent and top-k elements in data streams. *ICDT*. *(Space-Saving)*
+- Vattani, A., Chierichetti, F., & Lowenstein, K. (2015). Optimal probabilistic cache stampede prevention. *PVLDB*, 8(8), 886–897.
+- Eisenbud, D. E., et al. (2016). Maglev: A fast and reliable software network load balancer. *NSDI*.
+
+**Graph algorithms**
+
+- Holm, J., de Lichtenberg, K., & Thorup, M. (2001). Poly-logarithmic deterministic fully-dynamic algorithms for connectivity, minimum spanning tree, 2-edge, and biconnectivity. *Journal of the ACM*, 48(4), 723–760.
 
 **Learned and emerging**
 
 - Kraska, T., Beutel, A., Chi, E. H., Dean, J., & Polyzotis, N. (2018). The case for learned index structures. *SIGMOD*.
 - Ferragina, P., & Vinciguerra, G. (2020). The PGM-index. *VLDB*, 13(8), 1162–1175.
+
+## AI Systems (Volume VI)
+
+**Vector search**
+
+- Jégou, H., Douze, M., & Schmid, C. (2011). Product quantization for nearest neighbor search. *IEEE TPAMI*, 33(1), 117–128.
+- Johnson, J., Douze, M., & Jégou, H. (2019). Billion-scale similarity search with GPUs. *IEEE Transactions on Big Data*. Preprint arXiv:1702.08734 (2017). *(FAISS)*
+- Subramanya, S. J., et al. (2019). DiskANN: Fast accurate billion-point nearest neighbor search on a single node. *NeurIPS*.
+- Malkov, Y. A., & Yashunin, D. A. (2020). Efficient and robust approximate nearest neighbor search using hierarchical navigable small world graphs. *IEEE TPAMI*, 42(4), 824–836. Preprint arXiv:1603.09320 (2016). *(HNSW)*
+
+**Retrieval and knowledge graphs**
+
+- Weiss, C., Karras, P., & Bernstein, A. (2008). Hexastore: Sextuple indexing for semantic web data management. *PVLDB*, 1(1), 1008–1019.
+- Robertson, S., & Zaragoza, H. (2009). The probabilistic relevance framework: BM25 and beyond. *Foundations and Trends in Information Retrieval*, 3(4), 333–389.
+- Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. *SIGIR*.
+- Lewis, P., et al. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *NeurIPS*.
+- Edge, D., et al. (2024). From local to global: A graph RAG approach to query-focused summarization. *arXiv:2404.16130*. *(GraphRAG)*
+
+**Agent memory**
+
+- Park, J. S., et al. (2023). Generative agents: Interactive simulacra of human behavior. *UIST*.
+- Packer, C., et al. (2023). MemGPT: Towards LLMs as operating systems. *arXiv:2310.08560*.
+
+**Model serving**
+
+- Sennrich, R., Haddow, B., & Birch, A. (2016). Neural machine translation of rare words with subword units. *ACL*. *(BPE)*
+- Yu, G.-I., et al. (2022). Orca: A distributed serving system for transformer-based generative models. *OSDI*. *(Continuous batching)*
+- Kwon, W., et al. (2023). Efficient memory management for large language model serving with PagedAttention. *SOSP*.
+- Leviathan, Y., Kalman, M., & Matias, Y. (2023). Fast inference from transformers via speculative decoding. *ICML*.
+- Zheng, L., et al. (2024). SGLang: Efficient execution of structured language model programs. *NeurIPS*. *(RadixAttention prefix caching)*
 
 ## Competitive Programming Resources
 

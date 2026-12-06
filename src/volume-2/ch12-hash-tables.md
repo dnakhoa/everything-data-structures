@@ -9,15 +9,16 @@ Key: "apple"
 Hash function: h(key) → 3
 Index 3 → Value stored
 
-Direct addressing would need 26 slots for letters.
-Hash table needs fewer slots with good hash function.
+Direct addressing for 5-letter lowercase words would need
+26^5 ≈ 11.9 million slots. A hash table needs only about
+as many slots as there are words actually stored.
 ```
 
-The idea is best understood as a compromise between two extremes. **Direct addressing** (one array slot per possible key)gives genuine O(1) access but needs an array the size of the key space, which for 64-bit integers or arbitrary strings is impossible. **A sorted array** needs only n slots but costs O(log n) per lookup.
+The idea is best understood as a compromise between two extremes. **Direct addressing** (one array slot per possible key) gives genuine O(1) access but needs an array the size of the key space, which for 64-bit integers or arbitrary strings is impossible. **A sorted array** needs only n slots but costs O(log n) per lookup.
 
 A hash table takes the array indexing of the first and the space of the second, and pays for it with **collisions**: squeezing a large key space into m slots guarantees that different keys sometimes land on the same one. Everything difficult about hash tables follows from that single consequence.
 
-Worth being precise about the guarantee, since "O(1) lookup" is repeated so often it stops being examined. It is O(1) *average case*, under the assumption that keys distribute uniformly. The worst case is O(n) (every key colliding)and that worst case is reachable by an adversary who knows your hash function. This is not hypothetical: collision-flooding denial of service against PHP, Java, Python, and Ruby web frameworks was demonstrated in 2011 and forced all of them to change their hashing.
+Worth being precise about the guarantee, since "O(1) lookup" is repeated so often it stops being examined. It is O(1) *average case*, under the assumption that keys distribute uniformly. The worst case is O(n) (every key colliding) and that worst case is reachable by an adversary who knows your hash function. This is not hypothetical: collision-flooding denial of service against PHP, Java, Python, and Ruby web frameworks was demonstrated in 2011 and forced all of them to respond, by randomizing their hash functions or capping request sizes.
 
 ## 12.2 Hash Functions
 
@@ -59,7 +60,7 @@ h(k) = ((a × k + b) mod p) mod m
 ```
 Random a, b from large prime field.
 
-This is the principled defense against adversarial input, and the guarantee is stronger than it looks: for *any* two distinct keys, the probability of collision over a random choice of (a, b) is at most 1/m. No fixed input is bad, because the function is not fixed until runtime. Carter and Wegman's 1979 result is the reason modern languages seed their hash functions randomly at process start.
+This is the principled defense against adversarial input, and the guarantee is stronger than it looks: for *any* two distinct keys, the probability of collision over a random choice of (a, b) is at most 1/m. No fixed input is bad, because the function is not fixed until runtime. Carter and Wegman's 1979 result established the principle. The 2011 collision-flooding attacks are why languages now apply it, seeding a keyed hash such as SipHash randomly at process start. (SipHash is a keyed pseudorandom function rather than a universal family, but the idea is the same: the attacker cannot know the function in advance.)
 
 **String Hashing:**
 ```c
@@ -76,7 +77,7 @@ unsigned long hash_string(const char *s, unsigned long m) {
 }
 ```
 
-The original version of this function used `int` and applied `% m` inside the loop. Both are bugs: signed overflow is undefined behaviour, and a negative `h` yields a negative index in C. Hash arithmetic should always be done in unsigned types.
+A common variant of this function uses `int` and applies `% m` inside the loop. Both are bugs: signed overflow is undefined behaviour, and a negative `h` yields a negative index in C. Hash arithmetic should always be done in unsigned types.
 
 **What production code actually uses.** The classic multiply-and-add hashes (djb2, FNV, the `h*31` in Java's `String.hashCode`) are fine for well-behaved keys and weak against chosen ones. Modern defaults:
 
@@ -87,7 +88,7 @@ The original version of this function used `int` and applied `% m` inside the lo
 | MurmurHash3 | Cassandra, Elasticsearch | Good distribution, fast, not keyed |
 | CityHash / FarmHash | Google | Fast on long keys |
 
-Choose by threat model: keyed hashes for anything reachable by user input, fast unkeyed hashes for internal maps with trusted keys. Rust makes this explicit. The default `HashMap` uses SipHash, and swapping in `FxHashMap` for internal use is often a 2× speedup.
+Choose by threat model: keyed hashes for anything reachable by user input, fast unkeyed hashes for internal maps with trusted keys. Rust makes this explicit: the default `HashMap` uses SipHash, and swapping in `FxHashMap` (from the `rustc-hash` crate) for internal use is often a 2× speedup.
 
 ## 12.3 Collision Resolution
 
@@ -118,9 +119,9 @@ Index  ┌───────────────────────�
 - Insert: O(1)
 - Delete: O(1 + α)
 
-Because chains can grow without bound, α may exceed 1. A chained table never "fills up", it just degrades. Deletion is straightforward, which is chaining's main advantage over the alternative.
+Because chains can grow without bound, α may exceed 1. A chained table never "fills up"; it just degrades. Deletion is straightforward, which is chaining's main advantage over the alternative.
 
-Java's `HashMap` adds a refinement worth knowing: once a chain exceeds 8 entries it converts to a red-black tree, capping the worst case at O(log n) instead of O(n). That single change neutralises collision-flooding attacks without requiring a keyed hash.
+Java's `HashMap` adds a refinement worth knowing: once a chain exceeds 8 entries it converts to a red-black tree, capping the worst case at O(log n) instead of O(n). Two conditions apply: the table must already have at least 64 buckets (smaller tables resize instead), and the O(log n) bound needs keys that implement `Comparable`, as `String` does. For string keys, that change neutralises collision-flooding attacks without requiring a keyed hash.
 
 ### Open Addressing
 
@@ -136,7 +137,7 @@ Problem: Primary clustering
 ```
 h(k), h(k)+1², h(k)+2², h(k)+3², ... (mod m)
 ```
-Problem: Secondary clustering
+Problem: Secondary clustering. Also, the sequence may cycle without visiting every slot: it is only guaranteed to find a free slot when m is prime and the table is less than half full. (Probing by triangular numbers, h(k) + i(i+1)/2, over a power-of-two table visits every slot.)
 
 **Double Hashing:**
 ```
@@ -148,13 +149,23 @@ The clustering problems are worth distinguishing. **Primary clustering** is the 
 
 Despite the theory favouring double hashing, **linear probing usually wins in practice** below about 70% load, because its probe sequence is sequential memory access. The next slot is almost always in the same cache line already fetched. Double hashing jumps randomly through the table and misses cache on nearly every probe. This is [Chapter 16](../volume-3/ch16-external-memory-and-cache-oblivious-structures.md)'s lesson applied: an algorithm with more operations can be faster if the operations are cheaper.
 
-Two constraints specific to open addressing. **Load factor must stay below 1**, and performance collapses as it approaches: at α = 0.9 linear probing averages about 50 probes per unsuccessful search, versus about 2.5 at α = 0.5. Resize at 0.7 or below.
+There are two constraints specific to open addressing. **Load factor must stay below 1**, and performance collapses as it approaches: at α = 0.9 linear probing averages about 50 probes per unsuccessful search, versus about 2.5 at α = 0.5. Resize at 0.7 or below.
 
 And **deletion requires tombstones**. Simply clearing a slot breaks the probe chain for any key that probed past it, making entries unreachable. The slot must be marked "deleted but occupied" instead, and tombstones accumulate, eventually requiring a rehash to clear.
 
+### Modern Designs
+
+**Robin Hood hashing** (Celis, Larson, and Munro, 1985) is linear probing with one rule added: when an inserted key has travelled further from its home slot than the key sitting in the slot it is probing, the two swap, and the displaced key continues probing. Keys "steal from the rich" (those close to home) to give to the poor. The average probe length barely changes, but the variance collapses, so the worst lookups become short and predictable. Two practical bonuses follow. An unsuccessful search can stop as soon as it meets a key closer to home than the search has travelled. Deletion can shift the following keys back one slot instead of leaving a tombstone. Rust's standard `HashMap` was a Robin Hood table until 2019.
+
+**SwissTable** (Google's Abseil library, 2017) is what Rust's `HashMap` became, and Go adopted the same design for its built-in maps in Go 1.24. It keeps a separate array of one-byte *control* entries, one per slot, holding either "empty", "deleted", or 7 bits of the key's hash. Slots are probed in groups of 16: a single SIMD instruction compares all 16 control bytes against the target's 7 hash bits and returns a bitmask of candidates, and almost always there is zero or one. Full key comparisons happen only for those candidates. The table runs at up to 87.5% load while a lookup usually touches one cache line of metadata and one slot.
+
+**Python's `dict`** (since 3.6, with insertion order guaranteed from 3.7) splits the table in two: a dense array of (hash, key, value) entries in insertion order, and a sparse open-addressed array of small integer indices into it. The index array uses 1, 2, 4, or 8 bytes per slot depending on table size, which saves 20-25% of memory compared with the older layout, makes iteration a scan of a packed array, and gives ordered dictionaries for free. Probing uses a perturbed sequence, `j = (5*j + 1 + perturb) mod size` with `perturb` shifted right 5 bits each step, so all bits of the hash eventually influence the probe path.
+
+**Cuckoo hashing** (Pagh and Rodler, 2001) gives every key exactly two possible homes, `T1[h1(k)]` and `T2[h2(k)]`. A lookup checks both and stops: O(1) in the *worst* case, not just on average. Insertion places the key in its first home; if that is occupied it evicts the occupant, which moves to *its* other home, possibly evicting another, like a cuckoo chick pushing eggs out of a nest. If the chain of evictions runs too long or cycles, the table is rebuilt with new hash functions. With one slot per position the load must stay below 50%; giving each position a bucket of four slots raises that to about 95%. Cuckoo hashing appears where worst-case lookup time matters, such as hardware lookup tables in network switches, and it is the basis of the cuckoo filter in [Chapter 14](../volume-3/ch14-probabilistic-data-structures.md).
+
 ## 12.4 Hash Table Operations
 
-A complete open-addressing table, with the resize and tombstone handling that the sketch version omits:
+A complete open-addressing table, with the resize and tombstone handling that simplified versions omit:
 
 ```python
 _EMPTY = object()      # never written
@@ -269,7 +280,9 @@ The FKS scheme (Fredman, Komlós, Szemerédi, 1984) makes this concrete and give
 **Counting/frequency**:
 - Word frequency in text
 
-The LRU cache is worth expanding, because it is the canonical example of composing two structures to get properties neither has alone. A hash table gives O(1) lookup but no notion of recency; a doubly linked list gives O(1) reordering but no lookup. Combine them (hash key → list node, list ordered by recency)and every operation is O(1): find the node by hash, unlink it, move it to the head. Python's `functools.lru_cache` and every production cache are built this way.
+The LRU cache is worth expanding, because it is the canonical example of composing two structures to get properties neither has alone. A hash table gives O(1) lookup but no notion of recency; a doubly linked list gives O(1) reordering but no lookup. Combine them (hash key → list node, list ordered by recency) and every operation is O(1): find the node by hash, unlink it, move it to the head. Python's `functools.lru_cache` and many production caches are built this way. (Not all: Redis approximates LRU by sampling a few keys and evicting the oldest, and Java's Caffeine uses a frequency-aware policy, W-TinyLFU.)
+
+Hash tables also sit on the hot path of LLM serving. A BPE tokenizer such as OpenAI's `tiktoken` keeps its merge rules in a hash map from byte sequence to merge rank, and tokenizing is a loop of lookups into it. Model servers that cache attention state across requests (vLLM's automatic prefix caching) hash each fixed-size block of prompt tokens together with the hash of the block before it, so a block's hash identifies its entire prefix, and a hash-table lookup decides whether that block's KV cache can be reused instead of recomputed. See [Chapter 37](../volume-6/ch37-inside-the-model-server.md).
 
 **Where hash tables are the wrong choice**, which is easy to forget given how good the average case is: any workload needing ordered iteration, range queries, nearest-key lookups, or prefix matching. Those need a tree or a trie. The failure mode is insidious because a hash table works fine until the day someone asks for "all records between these two dates".
 
@@ -277,7 +290,7 @@ The LRU cache is worth expanding, because it is the canonical example of composi
 
 Hash tables were invented independently by multiple researchers in the 1950s-1960s. The term "hash" comes from the idea of "hashing" (mixing up) the keys.
 
-The first published description is Arnold Dumey's in 1956, though Hans Peter Luhn had described chaining in an internal IBM memorandum in 1953, and Gene Amdahl, Elaine McGraw, and Arthur Samuel had implemented linear probing for the IBM 701 assembler in 1954: making it one of the few fundamental data structures whose invention is documented in code before it appeared in a paper.
+The first published description is Arnold Dumey's in 1956, though Hans Peter Luhn had described chaining in an internal IBM memorandum in 1953, and Gene Amdahl, Elaine McGraw, and Arthur Samuel had implemented linear probing for the IBM 701 assembler in 1954, so the structure was in working use years before anyone published it.
 
 Donald Knuth's analysis in *The Art of Computer Programming* Volume 3 (1973) established the mathematics of both methods and remains the standard reference. Carter and Wegman introduced universal hashing in 1979, which turned adversarial resistance from a hope into a theorem, and Fredman, Komlós, and Szemerédi gave the first O(1) worst-case scheme in 1984. Pagh and Rodler's cuckoo hashing (2001) achieved the same worst-case guarantee with a far simpler structure.
 
