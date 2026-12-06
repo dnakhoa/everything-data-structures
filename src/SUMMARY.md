@@ -5,7 +5,7 @@
 
 # Volume I: Foundations and Fundamentals
 
-- [Overview](volume-1/index.md)
+- [Volume I overview](volume-1/index.md)
 - [Part 1: Mathematical Foundations]()
   - [Chapter 1: The Philosophy and Mathematics of Data Structures](volume-1/ch01-the-philosophy-and-mathematics-of-data-structures.md)
   - [Chapter 2: Primitive Types and Memory Organization](volume-1/ch02-primitive-types-and-memory-organization.md)
@@ -22,14 +22,14 @@
 
 # Volume II: Advanced Structures and Algorithms
 
-- [Overview](volume-2/index.md)
+- [Volume II overview](volume-2/index.md)
 - [Chapter 11: Graphs: Modeling Relationships](volume-2/ch11-graphs-modeling-relationships.md)
 - [Chapter 12: Hash Tables](volume-2/ch12-hash-tables.md)
 - [Chapter 13: String Data Structures](volume-2/ch13-string-data-structures.md)
 
 # Volume III: Specialized and Modern Structures
 
-- [Overview](volume-3/index.md)
+- [Volume III overview](volume-3/index.md)
 - [Chapter 14: Probabilistic Data Structures](volume-3/ch14-probabilistic-data-structures.md)
 - [Chapter 15: Spatial and Geometric Data Structures](volume-3/ch15-spatial-and-geometric-data-structures.md)
 - [Chapter 16: External Memory and Cache-Oblivious Structures](volume-3/ch16-external-memory-and-cache-oblivious-structures.md)
@@ -42,14 +42,14 @@
 
 # Volume IV: Competitive Programming and Research-Grade Structures
 
-- [Overview](volume-4/index.md)
+- [Volume IV overview](volume-4/index.md)
 - [Chapter 23: Advanced Competitive Programming Data Structures](volume-4/ch23-advanced-competitive-programming-data-structures.md)
 - [Chapter 24: Research-Grade Data Structures](volume-4/ch24-research-grade-data-structures.md)
 - [Chapter 25: Complete Selection Guide and Complexity Reference](volume-4/ch25-complete-selection-guide-and-complexity-reference.md)
 
 # Volume V: Network and System Design Data Structures
 
-- [Overview](volume-5/index.md)
+- [Volume V overview](volume-5/index.md)
 - [Chapter 27: Distributed Data Structures](volume-5/ch27-distributed-data-structures.md)
 - [Chapter 28: Network Topology and Routing Data Structures](volume-5/ch28-network-topology-and-routing-data-structures.md)
 - [Chapter 29: System Design as Data Structure Composition](volume-5/ch29-system-design-as-data-structure-composition.md)
@@ -59,7 +59,7 @@
 
 # Volume VI: AI Systems as Data Structure Composition
 
-- [Overview](volume-6/index.md)
+- [Volume VI overview](volume-6/index.md)
 - [Chapter 33: Vector Indexes: Nearest Neighbor Search at Embedding Scale](volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)
 - [Chapter 34: Retrieval-Augmented Generation as Data Structure Composition](volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)
 - [Chapter 35: Knowledge Graphs as Data Structures](volume-6/ch35-knowledge-graphs-as-data-structures.md)
