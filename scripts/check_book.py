@@ -11,6 +11,9 @@
 6. Every chapter has an Exercises section, numbered for that chapter, and every
    <details> hint/solution block is balanced and padded with the blank lines
    mdBook needs to render the Markdown inside it.
+7. The book's headline numbers in README.md and src/index.md (volumes, chapters,
+   appendices, words to the nearest 10,000, exercises, the chapters badge, and the
+   highest chapter number) match what is actually in src/.
 """
 import ast
 import glob
@@ -166,6 +169,49 @@ def check_exercises():
     print("  %d exercises in %d chapters checked" % (total, len(chapters)))
 
 
+NUMBER_WORDS = {4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine"}
+STATS = re.compile(r"(\w+) volumes · (\d+) chapters · (\d+) appendices · "
+                   r"~([\d,]+) words · (\d+) exercises")
+
+
+def check_counts():
+    """The stats line, badge and numbering note must match the chapters on disk."""
+    chapters = glob.glob(os.path.join(SRC, "volume-*", "ch[0-9]*.md"))
+    numbers = [int(re.match(r"ch(\d+)", os.path.basename(c)).group(1)) for c in chapters]
+    volumes = len(glob.glob(os.path.join(SRC, "volume-*", "index.md")))
+    appendices = len(glob.glob(os.path.join(SRC, "appendices", "appendix-*.md")))
+    words = sum(len(open(path, encoding="utf-8").read().split()) for path in iter_md())
+    exercises = sum(len(re.findall(r"^\*\*\d+\.\d+ ★", open(c, encoding="utf-8").read(), re.M))
+                    for c in chapters)
+    actual = (NUMBER_WORDS.get(volumes, str(volumes)), len(chapters), appendices,
+              round(words, -4), exercises)
+    labels = ("volumes", "chapters", "appendices", "words (nearest 10,000)", "exercises")
+
+    for path in ("README.md", os.path.join(SRC, "index.md")):
+        text = open(path, encoding="utf-8").read()
+        m = STATS.search(text)
+        if not m:
+            fail("%s: no stats line ('Six volumes · N chapters · ...') found" % path)
+            continue
+        stated = (m.group(1), int(m.group(2)), int(m.group(3)),
+                  int(m.group(4).replace(",", "")), int(m.group(5)))
+        for label, want, got in zip(labels, actual, stated):
+            if want != got:
+                fail("%s: stats line says %s %s, the book has %s" % (path, got, label, want))
+
+    readme = open("README.md", encoding="utf-8").read()
+    badge = re.search(r"badge/chapters-(\d+)-", readme)
+    if not badge or int(badge.group(1)) != len(chapters):
+        fail("README.md: chapters badge says %s, the book has %d"
+             % (badge.group(1) if badge else "nothing", len(chapters)))
+    note = re.search(r"numbered 1 to (\d+)", readme)
+    if not note or int(note.group(1)) != max(numbers):
+        fail("README.md: numbering note says 1 to %s, the highest chapter is %d"
+             % (note.group(1) if note else "?", max(numbers)))
+    print("  counts: %s volumes, %d chapters, %d appendices, ~%s words, %d exercises"
+          % (actual[0], actual[1], actual[2], format(actual[3], ","), actual[4]))
+
+
 if __name__ == "__main__":
     print("Checking book integrity...")
     check_python_blocks()
@@ -174,6 +220,7 @@ if __name__ == "__main__":
     check_internal_links()
     check_svgs()
     check_exercises()
+    check_counts()
 
     if errors:
         print("\n%d problem(s) found:\n" % len(errors))
