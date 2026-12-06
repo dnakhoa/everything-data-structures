@@ -31,3 +31,6 @@ jobs:
             echo "::error::mdBook emitted warnings, see log above"
             exit 1
           fi
+
+      - name: SEO post-processing runs cleanly
+        run: python3 scripts/seo.py book
