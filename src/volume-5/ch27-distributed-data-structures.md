@@ -4,7 +4,7 @@
 
 In single-machine computing, data structures operate on shared memory with uniform access times. Distributed computing shatters this model: data spans machines, networks have latency, and failures are not exceptions but expectations. Every distributed data structure must answer a fundamental question: how do we maintain the illusion of a single coherent data structure across a cluster of unreliable machines?
 
-**The CAP Theorem** provides the theoretical foundation. In partitioned systems, you must choose between **Consistency** (all nodes see the same data) and **Availability** (every request receives a response). You cannot have both during network partitions. This trade-off shapes every distributed data structure.
+**The CAP Theorem** provides the theoretical foundation. In partitioned systems, you must choose between **Consistency** (linearizability: every read sees the latest completed write) and **Availability** (every request to a non-failed node receives a non-error response). You cannot have both during network partitions. This trade-off shapes every distributed data structure.
 
 **PACELC** extends CAP: if there is a partition (P), the system must choose between Availability (A) and Consistency (C). Else (E), even without partitions, the system must choose between Latency (L) and Consistency (C). A Dynamo-style system chooses L over C; a Bigtable-style system chooses C over L.
 
@@ -37,7 +37,7 @@ Kademlia uses a XOR metric for distance, enabling more efficient lookups. The ke
 
 **XOR Distance**: d(a,b) = a ⊕ b. This distance is symmetric and satisfies the triangle inequality, enabling simpler routing.
 
-**Node buckets**: Each node maintains one k-bucket (a list of up to k contacts) for each prefix length. Buckets are prioritized by least-recently-seen nodes, ensuring long-lived nodes stay in routing tables.
+**Node buckets**: Each node maintains one k-bucket (a list of up to k contacts) for each prefix length, ordered by when each contact was last seen. A newly seen contact replaces the least-recently-seen one only if that one fails to answer a ping, so long-lived nodes stay in routing tables.
 
 **Lookup algorithm**: Start with the closest node from own buckets. Parallel query α closest nodes at each step (typically α = 3). Terminate when no node in the queried set is closer than current best.
 
@@ -49,9 +49,8 @@ Cassandra uses consistent hashing with virtual nodes (vnodes). Each node owns mu
 
 - **Load balancing**: Fine-grained distribution across heterogeneous hardware
 - **Easier cluster expansion**: New nodes claim portions of existing ranges
-- **Mechanical sympathy**: Sequential ranges for sequential access patterns
 
-**The Murmur3 partitioner** hashes keys to 64-bit tokens. The ring divides this space into contiguous ownership zones.
+**The Murmur3 partitioner** hashes keys to 64-bit tokens. The ring divides this space into contiguous ownership zones. Hashing destroys key order, so adjacent keys land on unrelated nodes and range scans over the partition key are not possible. Cassandra 4.0 lowered the default `num_tokens` from 256 to 16, relying on a token allocation algorithm rather than sheer numbers to keep ownership even.
 
 ## 27.3 Consistent Hashing
 
@@ -78,7 +77,8 @@ server_i = hash("server_" + i + "_replica_2")
 server_i = hash("server_" + i + "_replica_v")
 
 Key placement:
-key_assigned_to = first_server where server_token > key_token
+key_assigned_to = first server with server_token >= key_token,
+                  wrapping around to the smallest token
 ```
 
 ### Consistent Hashing with Bounded Load
@@ -210,7 +210,7 @@ Consensus is the problem of getting distributed nodes to agree on a value. FLP i
 Raft's three roles: **Leader**, **Follower**, **Candidate**. Term numbers provide logical clocks.
 
 **Leader election**:
-1. Heartbeat timeout triggers follower → candidate transition
+1. A follower that hears nothing from a leader before its election timeout expires becomes a candidate and increments its term
 2. Candidate votes for self, requests votes from others
 3. If majority votes, become leader
 4. Election timeout randomized to prevent split votes
@@ -218,10 +218,10 @@ Raft's three roles: **Leader**, **Follower**, **Candidate**. Term numbers provid
 **Log replication**:
 1. Client sends command to leader
 2. Leader appends to local log, replicates to followers in parallel
-3. When majority acknowledge, apply to state machine
+3. Once a majority store an entry from the leader's current term, the leader advances its commit index (earlier entries commit with it) and applies the entry to its state machine
 4. Commit index propagates with AppendEntries
 
-**Safety**: If log entry has committed in a term, future leaders must contain it.
+**Safety**: If a log entry has committed in a term, every future leader's log contains it. Two rules enforce this. A node votes only for a candidate whose log is at least as up to date as its own (higher last term, or same last term and at least as long). And a leader never commits an entry from an earlier term by counting replicas; such entries commit only indirectly, beneath an entry from its own term.
 
 ### Multi-Paxos
 
@@ -229,6 +229,12 @@ Optimized Paxos for replicated state machines:
 - One leader per term (reduces prepare messages)
 - PreparePromise with all accepted entries instead of single value
 - Prepare phase (phase 1) can be skipped while the leader is stable: each new command needs only the Accept phase
+
+### Leases
+
+A **lease** is a lock with an expiry time. The holder may act alone (serve reads locally, act as leader) until the lease runs out; if it crashes, everyone else waits out the expiry instead of detecting the failure. Leases let a Raft or Paxos leader serve linearizable reads without a quorum round trip, because no other leader can exist while its lease is valid.
+
+The catch is time. A lease is only safe if clock *rate* drift is bounded and the holder stops acting a safety margin before expiry. A process paused by garbage collection can wake up believing it still holds an expired lease, so the resource it protects should also check a **fencing token**: a number that increases with every new lease and rejects requests carrying an old one. Chubby, etcd, and Spanner's Paxos leaders all rely on leases.
 
 ## 27.7 Quorum Systems
 
@@ -238,7 +244,7 @@ Quorums define the minimum number of nodes required for read/write operations.
 
 **Quorum construction**:
 - **Majority quorum**: R = W = ⌊N/2⌋ + 1 (tolerates ⌊(N−1)/2⌋ failures)
-- **Sloppy quorum**: Prefer local nodes, fall back to remote on failure
+- **Sloppy quorum**: Write to the first N *healthy* nodes on the key's preference list, skipping failed ones, and leave a hint so the stand-in hands the data back later (hinted handoff). Availability goes up, but R + W > N no longer guarantees that a read overlaps the latest write
 - **Hierarchical quorum**: Tree structure reduces coordination
 
 **Version vectors** track object versions across replicas:

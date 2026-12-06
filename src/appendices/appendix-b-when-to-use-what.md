@@ -71,7 +71,7 @@ The structure that makes each operation cheapest, with the cost of choosing it.
 | Prefix match | Trie, O(P) | Memory per node |
 | Insert at both ends | Deque, O(1) | No O(1) middle insertion |
 | Insert in the middle given a position | Linked list, O(1) | Finding the position is O(n) |
-| Merge two collections | Leftist / pairing heap, O(log n) | Slower than a binary heap otherwise |
+| Merge two collections | Pairing heap O(1), leftist heap O(log n) | Slower than a binary heap otherwise |
 | Membership, huge set | Bloom filter, O(k) | False positives; no enumeration |
 | Count distinct | HyperLogLog, O(1) | ~0.81% standard error in 12 KB |
 | Connectivity under merging | Union-find, O(α(n)) | Cannot split |

@@ -1,6 +1,6 @@
 [book]
 title = "Everything Data Structures"
-description = "A complete course on data structures, from asymptotic analysis to distributed systems, in five volumes and 31 chapters."
+description = "A free book on data structures, from Big-O and B-trees to distributed systems and the vector indexes, RAG pipelines, knowledge graphs and KV caches inside AI systems."
 authors = ["Ngoc Anh Khoa Doan"]
 language = "en"
 src = "src"

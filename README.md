@@ -3,13 +3,13 @@
 [![Deploy](https://github.com/dnakhoa/everything-data-structures/actions/workflows/deploy.yml/badge.svg)](https://github.com/dnakhoa/everything-data-structures/actions/workflows/deploy.yml)
 [![Prose: CC BY 4.0](https://img.shields.io/badge/prose-CC%20BY%204.0-blue.svg)](https://creativecommons.org/licenses/by/4.0/)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green.svg)](LICENSE)
-[![Chapters](https://img.shields.io/badge/chapters-31-orange.svg)](https://dnakhoa.github.io/everything-data-structures/)
+[![Chapters](https://img.shields.io/badge/chapters-36-orange.svg)](https://dnakhoa.github.io/everything-data-structures/)
 
-A complete, free course on data structures, from asymptotic analysis and pointer arithmetic all the way to CRDTs, learned indexes, and the storage engines behind Spanner and Kafka.
+A complete, free book on data structures, from asymptotic analysis and pointer arithmetic all the way to CRDTs, learned indexes, the storage engines behind Spanner and Kafka, and the data structures inside AI systems: vector indexes (HNSW, IVF-PQ, DiskANN), RAG pipelines, knowledge graphs, agent memory, and the KV cache of an LLM inference server.
 
 **📖 Read it online: [dnakhoa.github.io/everything-data-structures](https://dnakhoa.github.io/everything-data-structures/)**
 
-Five volumes · 31 chapters · 4 appendices · ~220,000 words · 258 exercises with worked solutions · Python, C, C++, Java and Go examples.
+Six volumes · 36 chapters · 4 appendices · ~270,000 words · 296 exercises with worked solutions · Python, C, C++, Java and Go examples.
 
 Written by [Ngoc Anh Khoa Doan](https://github.com/dnakhoa), with the editorial help of Claude.
 
@@ -20,6 +20,8 @@ Also by the author: **[Frontier LLM Engineering](https://github.com/dnakhoa/fron
 ## Why this exists
 
 Most data structure resources stop at red-black trees. This one keeps going, through competitive-programming machinery (link-cut trees, wavelet trees, Mo's algorithm), through research-grade structures (FM-indexes, succinct trees, fractional cascading), and out the other side into system design, where the central claim of Volume V is that **a routing table is a trie, consistent hashing is a hash ring, and a message queue is a persistent FIFO**. Systems are data structures composed at scale.
+
+Volume VI pushes the same claim into AI engineering. **Agent memory, RAG and knowledge graphs are data structures in practice**: a vector database is a layered proximity graph plus a quantization codebook; RAG is an inverted index, a vector index, bitmaps and a top-k heap under a ranking function; a knowledge graph is a triple store with permutation indexes; and an LLM server keeps its KV cache in a page table and its shared prompts in a radix tree. The vocabulary is new. The structures are the ones this book has been building since Chapter 1.
 
 Every chapter covers the same ground: the idea, the invariants, the operations with complexity analysis, working code, real-world usage, and the historical context of who invented it and why. Every chapter then ends with an exercise set (★ check your understanding, ★★ apply it, ★★★ stretch), each with a folded worked solution and, for the harder ones, a hint.
 
@@ -84,6 +86,20 @@ For backend, infra, and system-design work.
 - [Chapter 31: Real-World Case Studies](src/volume-5/ch31-real-world-case-studies.md). Spanner, Dynamo, Kafka, Delta Lake, Cloudflare
 - [Appendix D: Network and System Design Quick Reference](src/appendices/appendix-d-network-and-system-design-quick-reference.md)
 
+
+### 🤖 Track 5: AI engineering (RAG, agents, LLM serving)
+
+For engineers building retrieval, agents, or inference infrastructure who want to know what is actually inside the boxes.
+
+- [Chapter 9: Heaps](src/volume-1/ch09-heaps-and-priority-queues.md), [Chapter 12: Hash Tables](src/volume-2/ch12-hash-tables.md) and [Chapter 13: Tries and Radix Trees](src/volume-2/ch13-string-data-structures.md). The parts everything below is made of
+- [Chapter 15: Spatial Data Structures](src/volume-3/ch15-spatial-and-geometric-data-structures.md). Why KD-trees fail on embeddings
+- [Chapter 16: External Memory and LSM Trees](src/volume-3/ch16-external-memory-and-cache-oblivious-structures.md). How vector databases ingest
+- [Chapter 33: Vector Indexes](src/volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md). HNSW, IVF, product quantization, DiskANN, filtered search
+- [Chapter 34: RAG as Data Structure Composition](src/volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md). BM25, hybrid search, reciprocal rank fusion, reranking
+- [Chapter 35: Knowledge Graphs](src/volume-6/ch35-knowledge-graphs-as-data-structures.md). Triple stores, property graphs, GraphRAG
+- [Chapter 36: Agent Memory](src/volume-6/ch36-agent-memory-as-data-structures.md). Context windows, episodic logs, summarization as compaction
+- [Chapter 37: Inside the Model Server](src/volume-6/ch37-inside-the-model-server.md). BPE, KV cache, PagedAttention, radix-tree prefix caching
+
 ---
 
 ## Full contents
@@ -96,9 +112,9 @@ For backend, infra, and system-design work.
 
 *Part 2: Fundamental Linear Structures*
 
-3. [Arrays—The Foundation of Contiguous Storage](src/volume-1/ch03-arrays-the-foundation-of-contiguous-storage.md)
-4. [Linked Lists—The Art of Distributed Storage](src/volume-1/ch04-linked-lists-the-art-of-distributed-storage.md)
-5. [Stacks and Queues—Ordered Access Patterns](src/volume-1/ch05-stacks-and-queues-ordered-access-patterns.md)
+3. [Arrays: The Foundation of Contiguous Storage](src/volume-1/ch03-arrays-the-foundation-of-contiguous-storage.md)
+4. [Linked Lists: The Art of Distributed Storage](src/volume-1/ch04-linked-lists-the-art-of-distributed-storage.md)
+5. [Stacks and Queues: Ordered Access Patterns](src/volume-1/ch05-stacks-and-queues-ordered-access-patterns.md)
 
 *Part 3: Hierarchical Structures and Trees*
 
@@ -110,7 +126,7 @@ For backend, infra, and system-design work.
 
 ### [Volume II: Advanced Structures and Algorithms](src/volume-2/index.md)
 
-11. [Graphs—Modeling Relationships](src/volume-2/ch11-graphs-modeling-relationships.md)
+11. [Graphs: Modeling Relationships](src/volume-2/ch11-graphs-modeling-relationships.md)
 12. [Hash Tables](src/volume-2/ch12-hash-tables.md)
 13. [String Data Structures](src/volume-2/ch13-string-data-structures.md)
 
@@ -137,9 +153,19 @@ For backend, infra, and system-design work.
 27. [Distributed Data Structures](src/volume-5/ch27-distributed-data-structures.md)
 28. [Network Topology and Routing Data Structures](src/volume-5/ch28-network-topology-and-routing-data-structures.md)
 29. [System Design as Data Structure Composition](src/volume-5/ch29-system-design-as-data-structure-composition.md)
-30. [Advanced System Patterns and Case Studies](src/volume-5/ch30-advanced-system-patterns-and-case-studies.md)
+30. [Advanced System Patterns](src/volume-5/ch30-advanced-system-patterns-and-case-studies.md)
 31. [Real-World Case Studies](src/volume-5/ch31-real-world-case-studies.md)
 32. [Synthesis and Future Directions](src/volume-5/ch32-synthesis-and-future-directions.md)
+
+### [Volume VI: AI Systems as Data Structure Composition](src/volume-6/index.md)
+
+33. [Vector Indexes: Nearest Neighbor Search at Embedding Scale](src/volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)
+34. [Retrieval-Augmented Generation as Data Structure Composition](src/volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)
+35. [Knowledge Graphs as Data Structures](src/volume-6/ch35-knowledge-graphs-as-data-structures.md)
+36. [Agent Memory as Data Structures](src/volume-6/ch36-agent-memory-as-data-structures.md)
+37. [Inside the Model Server](src/volume-6/ch37-inside-the-model-server.md)
+
+Chapters are numbered 1 to 37 with no Chapter 26: an early draft's Chapter 26 was folded into the appendices, and the numbers were kept stable so links do not break.
 
 ### Appendices
 

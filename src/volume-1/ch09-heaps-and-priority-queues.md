@@ -2,7 +2,7 @@
 
 ## 9.1 The Heap Property
 
-A heap is a complete binary tree satisfying the heap property:
+A binary heap is a complete binary tree satisfying the heap property (the binomial, Fibonacci and pairing heaps later in this chapter keep the heap property but drop the complete-binary-tree shape):
 
 - **Max-heap**: Parent ≥ Children (root is maximum)
 - **Min-heap**: Parent ≤ Children (root is minimum)
@@ -161,7 +161,7 @@ Properties:
 - In-place: O(1) extra space
 - Not stable (equal elements may change relative order)
 - O(n log n) worst case
-- Good for embedded systems (no recursion, predictable)
+- Good for embedded systems (predictable, and no recursion once heapify is written as a loop; the version above is tail-recursive, so the conversion is mechanical)
 
 ## 9.5 Priority Queue Implementation
 
@@ -601,8 +601,8 @@ Pairing heaps are simpler than Fibonacci heaps with similar (often better) pract
 
 ### Structure
 
-- Multiway trees with heap ordering
-- Roots linked in a list
+- A single multiway tree with heap ordering (the root is the minimum)
+- Each node points to its leftmost child and its next sibling
 - No balance information stored
 
 ### Operations
@@ -645,7 +645,7 @@ def extract_min(root):
 
 ### Empirical Performance
 
-Despite weaker theoretical guarantees (decrease-key is not known to be O(1) amortized), pairing heaps:
+Insert and meld are O(1), and extract-min is O(log n) amortized. The exact amortized cost of decrease-key is still open: it is known to be Ω(log log n) (Fredman, 1999) and o(log n) (Pettie, 2005). Despite that gap, pairing heaps:
 - Perform as well as or better than Fibonacci heaps in practice
 - Are much simpler to implement
 - Are cache-friendly
@@ -659,14 +659,15 @@ Despite weaker theoretical guarantees (decrease-key is not known to be O(1) amor
 **Operating systems**: Timer queues, CPU scheduling
 **Statistics**: Kth largest/smallest elements
 **Stream processing**: Sliding window median
+**Vector search**: HNSW, the graph index behind most vector databases, searches with two heaps: a min-heap of candidates still to explore, ordered by distance to the query, and a max-heap holding the best results found so far (a search-width parameter ef of them, at least k), whose top is the worst distance still in the result set and decides when to stop (see [Chapter 33: Vector Indexes](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md))
 
 ## 9.13 Historical Context
 
-The heap was introduced by J.W.J. Williams in 1964 as part of heap sort. The binary heap structure was further analyzed by Floyd in 1964, who proved that heapify works in O(n) time.
-
-Fibonacci heaps were introduced by Fredman and Tarjan in 1987, revolutionizing graph algorithms by enabling faster shortest paths.
+The heap was introduced by J.W.J. Williams in 1964 as part of heap sort. Robert Floyd's "Treesort 3" (1964) gave the bottom-up construction that builds a heap in O(n) time.
 
 Binomial heaps were introduced by Vuillemin in 1978, providing efficient meld operations.
+
+Fibonacci heaps were introduced by Fredman and Tarjan (presented in 1984, journal version 1987), improving the bounds for shortest paths and minimum spanning trees. Pairing heaps (Fredman, Sedgewick, Sleator and Tarjan) followed in 1986 as a simpler self-adjusting alternative.
 
 Donald B. Johnson introduced d-ary heaps in 1975 for minimum spanning trees, and in 1977 used them for shortest paths in sparse graphs with d chosen from the ratio E/V. LaMarca and Ladner's 1996 study of how caches affect heaps is the standard reference for why a cache-aligned 4-ary heap beats a binary one.
 

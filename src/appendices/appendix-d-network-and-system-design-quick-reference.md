@@ -4,8 +4,8 @@
 
 | Level | Guarantees | Use Case |
 |-------|------------|----------|
-| Linearizability | All operations appear atomic | Financial transactions |
-| Sequential | Operations appear in order | Inventory management |
+| Linearizability | Each operation appears to take effect atomically at one instant between its call and return, respecting real-time order | Financial transactions |
+| Sequential | All nodes see one total order that respects each client's program order, but not necessarily real time | Inventory management |
 | Causal | Causally related operations in order | Social feeds |
 | Eventual | Convergence without guarantees | Caching, logging |
 | Read-your-writes | Own writes visible immediately | User sessions |
@@ -17,7 +17,7 @@ CAP says that **when a network partition occurs**, a distributed system must sac
 | Choice | During a partition | Example |
 |--------|-------------------|---------|
 | CP | Reject requests rather than serve stale or divergent data | ZooKeeper, etcd, HBase, Spanner |
-| AP | Keep serving; reconcile afterwards | Cassandra, DynamoDB, Riak |
+| AP | Keep serving; reconcile afterwards | Cassandra, Riak, the original Dynamo |
 
 "CA" is often listed as a third option with a single-node RDBMS as the example. That is a category error: a non-distributed system has no partitions to tolerate, so CAP does not classify it. There is no CA distributed system.
 
@@ -26,9 +26,11 @@ CAP says that **when a network partition occurs**, a distributed system must sac
 | System | Partition behavior | Normal behavior | Reads as |
 |--------|-------------------|-----------------|----------|
 | Spanner | CP | Consistency over latency | PC/EC |
-| DynamoDB | AP | Latency over consistency | PA/EL |
+| Riak | AP | Latency over consistency | PA/EL |
 | Cassandra | AP | Latency over consistency (tunable) | PA/EL |
 | MongoDB | CP | Consistency over latency | PC/EC |
+
+DynamoDB, despite the name, is not the 2007 Dynamo design and does not fit one row. Within a region each partition is a Multi-Paxos group with a leader, so writes need a majority (CP), while default reads are eventually consistent (EL) and strongly consistent reads are a per-request option (EC). Global tables replicate asynchronously across regions with last-writer-wins (PA/EL) unless configured for multi-region strong consistency, available since 2025.
 
 The Else half is where most systems actually spend their time, and it is the half CAP says nothing about, which is why "we chose AP" explains far less about a system than people usually intend by it.
 
@@ -38,7 +40,7 @@ The Else half is where most systems actually spend their time, and it is the hal
 |---------|-------------|-------------|
 | Cache-aside | Application manages cache | Stale reads possible |
 | Read-through | Cache fetches on miss | Stale reads possible |
-| Write-through | Synchronous cache + store | Strong |
+| Write-through | Synchronous cache + store | Stronger, but concurrent writers can still leave the cache stale |
 | Write-back | Async cache to store | Weak until sync |
 
 ## D.4 Load Balancing Algorithms
@@ -48,7 +50,9 @@ The Else half is where most systems actually spend their time, and it is the hal
 | Round Robin | None | Yes (variable load) | None |
 | Least Connections | Per-node count | Lower | None |
 | IP Hash | None | Yes (skewed) | Yes |
-| Consistent Hash | Ring state | Lowest | Partial |
+| Power of two choices | Per-node load (two sampled) | Low | None |
+| Consistent Hash | Ring state | Yes (hot keys pin to one node; bounded-load variant mitigates) | Partial |
+| Maglev / Rendezvous | Lookup table / none | Yes (hot keys) | Partial |
 | Weighted | Weights | Lower | None |
 
 ## D.5 Data Structure → System Mapping

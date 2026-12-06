@@ -47,6 +47,18 @@ Hierarchical trie for routing:
     [A1][A2] [C1][C2]
 ```
 
+### Link-State Databases (OSPF, IS-IS)
+
+Inside one network, routers compute paths themselves, and the two protocol families differ in which graph structure each router keeps. In a link-state protocol, every router floods a small record describing its own links and their costs. Each router collects all of them into a **link-state database**: a complete, identical copy of the network graph, stored as an adjacency list. It then runs **Dijkstra's algorithm** with itself as the source, producing a shortest-path tree, and installs the first hop toward each destination into its forwarding trie (§28.2).
+
+The structures are textbook ones: a graph, a binary-heap priority queue, and a tree. The engineering is in keeping them current. When one link changes, routers recompute, and modern implementations use incremental SPF to update only the affected part of the tree. Because every router holds the whole graph, convergence is fast and loops are short-lived, at the cost of O(V + E) memory per router and flooding traffic that limits a single area to a few hundred routers.
+
+### Distance-Vector Tables (RIP)
+
+A distance-vector router keeps only a vector: for every destination, its best known cost and the neighbor to send through. Periodically it sends this vector to its neighbors, and each neighbor relaxes its own entries: cost via you = your cost + link cost. This is **Bellman-Ford**, distributed.
+
+Memory is O(destinations), with no global graph. The weakness is *count-to-infinity*: after a failure, two routers can keep advertising the dead route to each other, raising the cost one step at a time. Split horizon, poison reverse, and RIP's cap of 15 hops limit the damage. BGP's path-vector design (§28.5) is distance-vector with the full AS path attached, which is exactly what lets it reject loops.
+
 ## 28.2 Routing Table Structures
 
 Routing tables map network prefixes to next hops. The data structure must support fast longest prefix match (LPM), the core operation of IP forwarding.
@@ -357,6 +369,7 @@ Gupta, Lin and McKeown (INFOCOM 1998) took the 24-8 row of that table seriously.
 A lookup reads TBL24; only if the flag is set does it make a second read. Instead of remembering the best match on the way down, the scheme pushes it down: when a /24's block is allocated, all 256 entries are first filled with whatever the /24 entry held, so each entry is a complete answer by itself. The paper's example uses 10.54.0.0/16, 10.54.34.0/24 and 10.54.34.192/26:
 
 ```python
+import ipaddress
 from array import array
 
 EXT = 1 << 31  # flag bit: the low bits index a tbl8 group, not a next hop
@@ -505,11 +518,11 @@ The hashes are deterministic, so the output is reproducible:
 
 ## 28.5 BGP Routing Data Structures
 
-Border Gateway Protocol (BGP) routes between Autonomous Systems (AS). BGP routing tables are massive (~900K IPv4 prefixes as of 2024).
+Border Gateway Protocol (BGP) routes between Autonomous Systems (AS). BGP routing tables are massive: about 1 million IPv4 prefixes and over 200,000 IPv6 prefixes in the global table in 2025.
 
-### BGPRIB (Routing Information Base)
+### BGP RIBs (Routing Information Bases)
 
-BGP stores paths in a multi-attributed structure:
+A BGP router keeps three tables: **Adj-RIB-In** (every path each neighbor has advertised, before policy), **Loc-RIB** (the single best path per prefix, after policy and selection), and **Adj-RIB-Out** (what it will advertise to each neighbor). Each path is a multi-attributed record:
 ```
 Prefix: 10.0.0.0/8
   └─ AS_PATH: [1239, 701, 80]
@@ -528,9 +541,11 @@ Prefix: 10.0.0.0/8
 6. Lowest IGP metric to NEXT_HOP
 7. Lowest router ID
 
+This is the standard core of the list. Vendors add steps (Cisco checks a local *weight* first, and prefers locally originated routes and the oldest eBGP path), and by default MED is compared only between paths learned from the same neighboring AS.
+
 ### Path Vector Storage
 
-AS_PATH is a sequence, not a set. Multiple paths to same destination create branching structures:
+AS_PATH is an ordered list of the ASes a route has crossed (the unordered AS_SET segment type exists but is deprecated). A router rejects any path that already contains its own AS number, which is how BGP avoids loops without a global view. Multiple paths to the same destination are kept side by side:
 
 ```
 Per-prefix best-path selection (BGP is path-vector; it runs no Dijkstra):
@@ -551,7 +566,7 @@ Hardware structure for wildcard matching:
 - 1 = match bit exactly
 - * = don't care (wildcard)
 
-**Priority**: All entries are compared in parallel and the first matching entry in TCAM order wins, so entries are kept sorted by priority (for IP routing, by prefix length, so the longest match comes first).
+**Priority**: All entries are compared in parallel and the first matching entry in TCAM order wins, so entries are kept sorted by priority (for IP routing, by prefix length, so the longest match comes first). Keeping that order makes inserts expensive, since entries must be shifted to open a slot. OpenFlow expresses the order as an explicit `priority` field on each entry, and the highest-priority match wins.
 
 ```
 Flow entry structure:
@@ -584,21 +599,29 @@ Rule 2: 10.0.0.0/16 with action B
 
 Estimate traffic flow frequencies:
 ```python
+import hashlib
+
+
 class CountMinSketch:
     def __init__(self, width, depth):
         self.width = width
         self.depth = depth
         self.table = [[0] * width for _ in range(depth)]
-        self.hash_functions = [generate_hash() for _ in range(depth)]
+
+    def _index(self, item, row):
+        # One independent-looking hash per row: salt the input with the row number
+        data = f"{row}:{item}".encode()
+        digest = hashlib.blake2b(data, digest_size=8).digest()
+        return int.from_bytes(digest, "big") % self.width
 
     def add(self, item, count=1):
-        for i, h in enumerate(self.hash_functions):
-            self.table[i][h(item) % self.width] += count
+        for row in range(self.depth):
+            self.table[row][self._index(item, row)] += count
 
     def estimate(self, item):
         return min(
-            self.table[i][h(item) % self.width]
-            for i, h in enumerate(self.hash_functions)
+            self.table[row][self._index(item, row)]
+            for row in range(self.depth)
         )
 ```
 
@@ -646,20 +669,21 @@ Gossip-based systems use epidemic algorithms for dissemination. Each node period
 Periodic comparison and reconciliation:
 ```python
 def anti_entropy(node, peer):
-    # Exchange digests (summary of owned data)
+    # Exchange digests: key -> version, a summary of owned data
     local_digest = node.compute_digest()
     remote_digest = peer.compute_digest()
 
-    # Find differences
-    differences = compare_digests(local_digest, remote_digest)
-
-    # Synchronize
-    for key, version in differences:
+    # Synchronize every key whose versions differ
+    for key in local_digest.keys() | remote_digest.keys():
+        local_version = local_digest.get(key, 0)
+        remote_version = remote_digest.get(key, 0)
         if local_version < remote_version:
             node.request(key, peer)
         elif local_version > remote_version:
             peer.request(key, node)
 ```
+
+A flat digest is still O(keys) to send. Systems with large key ranges exchange a Merkle tree instead and descend only into subtrees whose hashes differ ([§27.7](ch27-distributed-data-structures.md)).
 
 **Convergence time**: O(log N) rounds for O(N log N) messages total.
 
@@ -672,7 +696,17 @@ Messages flow down tree (log N depth)
 Negative acknowledgments flow up for reliability
 ```
 
-**Swim protocol** for failure detection: Incremental membership updates with suspicion mechanism.
+### SWIM Failure Detection
+
+Heartbeating every node to every other node costs O(N²) messages per round. **SWIM** (Das, Gupta, and Motivala, DSN 2002) keeps the cost per node constant.
+
+Each round, a node pings one randomly chosen member. If no ack arrives in time, it asks k other members to ping the target on its behalf (*ping-req*). Only if all of those fail is the target suspected. This indirect probe separates "the target is down" from "the path between us is congested", which cuts false positives sharply.
+
+A suspected node is not removed at once. It is marked *suspect*, and the suspicion spreads; if the node hears it, it refutes it by gossiping an *alive* message with a higher incarnation number. Only a suspicion that outlives its timeout becomes *confirmed dead*.
+
+Membership changes travel by **piggybacking**: every ping and ack carries a few recent updates, so dissemination costs no extra messages and reaches the whole cluster in O(log N) rounds. The data structures are small: a membership list of (node, state, incarnation number), and a bounded buffer of recent updates, each retransmitted about λ·log N times before it is dropped.
+
+HashiCorp's memberlist library (used by Consul and Nomad) implements SWIM with extensions, while Cassandra solves the same problem differently, with gossiped heartbeats and a phi-accrual failure detector.
 
 ## Exercises
 
@@ -913,6 +947,6 @@ With k counters summing to N, the minimum satisfies m ≤ N/k. If x occurred mor
 
 ## Where this connects
 
-- [Chapter 11: Graphs—Modeling Relationships](../volume-2/ch11-graphs-modeling-relationships.md). The graph fundamentals underneath routing
+- [Chapter 11: Graphs: Modeling Relationships](../volume-2/ch11-graphs-modeling-relationships.md). The graph fundamentals underneath routing
 - [Chapter 13: String Data Structures](../volume-2/ch13-string-data-structures.md). The tries that routing tables actually are
 - [Chapter 27: Distributed Data Structures](ch27-distributed-data-structures.md). Ring-based consistent hashing, the minimal-disruption but less balanced alternative to Maglev's table

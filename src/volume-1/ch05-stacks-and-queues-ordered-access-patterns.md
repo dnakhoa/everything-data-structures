@@ -1,4 +1,4 @@
-# Chapter 5: Stacks and Queues—Ordered Access Patterns
+# Chapter 5: Stacks and Queues: Ordered Access Patterns
 
 ## 5.1 Stacks: The LIFO Principle
 
@@ -208,10 +208,12 @@ void redo(Editor *ed) {
 Depth-first search, maze solving, and many recursive algorithms naturally use stacks:
 
 ```c
-void solve_maze(int maze[][], int start_x, int start_y) {
+void solve_maze(int maze[ROWS][COLS], int start_x, int start_y) {
     Stack path;
     init(&path);
-    push(&path, (Point){start_x, start_y});
+    Point start = {start_x, start_y};
+    mark_visited(maze, start);
+    push(&path, start);
 
     while (!is_empty(&path)) {
         Point p = peek(&path);
@@ -312,6 +314,8 @@ front
 values but are free and will be overwritten.
 ```
 
+Note that `is_full` treats the queue as full when only one slot is free. That sacrificed slot is what lets `front == rear` mean "empty" unambiguously, so this queue holds at most MAX_SIZE − 1 elements. Keeping a separate count is the alternative.
+
 ### Linked List Queue
 
 ```c
@@ -367,8 +371,8 @@ int pop_back(Deque *d);
 - Implementing both stacks and queues
 - Sliding window maximum and minimum (Section 5.9)
 - Palindrome checking
-- A-Steal algorithm (parallel task scheduling)
-- Text editor undo/redo (two deques)
+- Work-stealing schedulers (Cilk, Java's ForkJoinPool): each worker pushes and pops tasks at one end of its own deque while idle workers steal from the other end; the Chase-Lev deque (2005) is a well-known lock-free design for this
+- Bounded undo history: push new actions at one end, drop the oldest from the other end when the limit is reached
 
 ## 5.7 Priority Queues
 
@@ -394,7 +398,7 @@ typedef struct {
 
 **Implementations:**
 - Binary heap: Most common, O(log n) worst case
-- Fibonacci heap: O(1) amortized insert, used in Dijkstra's algorithm
+- Fibonacci heap: O(1) amortized insert and decrease-key, which gives Dijkstra's algorithm O(E + V log V)
 - Binomial heap: O(log n) all operations, useful for meldable priority queues
 - Array (sorted): O(1) extract-min, O(n) insert
 - Array (unsorted): O(n) extract-min, O(1) insert
@@ -427,6 +431,8 @@ Operating systems use queues to manage processes:
 - I/O queues: Processes waiting for devices
 - Priority queues: Real-time scheduling
 
+LLM inference servers follow the same pattern. A server such as vLLM keeps incoming requests in a FIFO waiting queue and a set of running requests; at every decoding step its scheduler admits requests from the front of the waiting queue while GPU memory for their KV caches allows, and pushes preempted requests back to the front so they resume first. This "continuous batching" is a queue discipline more than a model feature (see [Chapter 37: Inside the Model Server](../volume-6/ch37-inside-the-model-server.md)).
+
 ### Print Spooling
 
 Multiple print jobs go into a queue; printers process them in order (or by priority).
@@ -443,15 +449,20 @@ def producer(queue):
     for i in range(10):
         queue.put(i)  # Blocks if queue full
 
-def consumer(queue):
+def consumer(queue, results):
     while True:
         item = queue.get()  # Blocks if queue empty
-        process(item)
+        results.append(item * item)  # stand-in for real work
         queue.task_done()
 
 queue = Queue(maxsize=4)  # bounded, so put() can block
-threading.Thread(target=producer, args=(queue,)).start()
-threading.Thread(target=consumer, args=(queue,)).start()
+results = []
+p = threading.Thread(target=producer, args=(queue,))
+p.start()
+threading.Thread(target=consumer, args=(queue, results), daemon=True).start()
+p.join()      # All items enqueued...
+queue.join()  # ...and every one processed (task_done called for each)
+print(results)  # [0, 1, 4, 9, 16, 25, 36, 49, 64, 81]
 ```
 
 ## 5.9 Monotonic Stacks and Queues
@@ -625,11 +636,11 @@ The test for whether a problem fits: the brute force, for each position, scans o
 
 ## 5.10 Historical Context
 
-The stack and queue concepts emerged in the 1950s as programmers recognized common access patterns. Alan Turing's 1949 work on subroutine linkage predated formal stack concepts, the call stack was an informal but essential mechanism.
+The stack and queue concepts emerged in the 1940s and 1950s as programmers recognized common access patterns. Alan Turing's 1945 report on the ACE computer described subroutine return through operations he called BURY and UNBURY, an early form of the call stack. David Wheeler's 1949 "Wheeler jump" on EDSAC handled subroutine linkage without one.
 
-The term "stack" became standard in the 1960s, replacing earlier terms like "pushdown list." The queue concept was formalized alongside it.
+Friedrich L. Bauer and Klaus Samelson filed a patent on the "Kellerprinzip" (stack principle) for evaluating expressions in 1957. The term "stack" became standard in the 1960s, replacing earlier terms like "pushdown list." The queue concept was formalized alongside it.
 
-Edsger Dijkstra's 1968 paper on " cooperating sequential processes" introduced semaphores and discussed bounded buffers (producer-consumer) as fundamental synchronization problems.
+Edsger Dijkstra's "Cooperating Sequential Processes" (manuscript EWD123, 1965; published 1968) introduced semaphores and discussed bounded buffers (producer-consumer) as fundamental synchronization problems.
 
 Robert Hood and Robert Melville (1981) showed how to make the two-stack queue of Exercise 5.5 run in O(1) worst-case time per operation in pure Lisp, by spreading the reversal over many operations instead of doing it all at once. The problem a monotonic stack solves, finding for every element the nearest smaller value on each side, was named "all nearest smaller values" by Omer Berkman, Baruch Schieber and Uzi Vishkin (1993), who used it as a building block for fast parallel algorithms; the sequential stack algorithm was already standard by then.
 

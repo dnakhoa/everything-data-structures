@@ -1,8 +1,8 @@
 # Everything Data Structures
 
-**A complete course on data structures: from asymptotic analysis to the storage engines behind Spanner and Kafka.**
+**A free, complete book on data structures: from asymptotic analysis to the storage engines behind Spanner and Kafka, and on to the vector indexes, RAG pipelines, knowledge graphs and KV caches inside AI systems.**
 
-Five volumes · 31 chapters · 4 appendices · ~220,000 words · 258 exercises with worked solutions · Python, C, C++, Java, and Go
+Six volumes · 36 chapters (numbered 1 to 37; there is no Chapter 26) · 4 appendices · ~270,000 words · 296 exercises with worked solutions · Python, C, C++, Java, and Go
 
 By **Ngoc Anh Khoa Doan**, with the editorial help of Claude.
 
@@ -17,6 +17,7 @@ You do not have to read this front to back. Pick the track that matches what you
 | **New to data structures** | [Chapter 1: Philosophy and Mathematics](volume-1/ch01-the-philosophy-and-mathematics-of-data-structures.md) | Work through Volume I in order |
 | **Preparing for interviews** | [Appendix B: When to Use What](appendices/appendix-b-when-to-use-what.md) | Volume I, then [Graphs](volume-2/ch11-graphs-modeling-relationships.md) and [Hash Tables](volume-2/ch12-hash-tables.md) |
 | **Doing competitive programming** | [Chapter 23: CP Data Structures](volume-4/ch23-advanced-competitive-programming-data-structures.md) | [Chapter 24: Research-Grade](volume-4/ch24-research-grade-data-structures.md) |
+| **Building AI systems** (RAG, agents, LLM serving) | [Volume VI: AI Systems as Data Structures](volume-6/index.md) | [Chapter 33: Vector Indexes](volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md), then [Chapter 37: Inside the Model Server](volume-6/ch37-inside-the-model-server.md) |
 | **Building systems** | [Chapter 29: System Design as Composition](volume-5/ch29-system-design-as-data-structure-composition.md) | [Chapter 31: Case Studies](volume-5/ch31-real-world-case-studies.md) |
 | **Looking something up** | [Appendix A: Complexity Cheat Sheet](appendices/appendix-a-complexity-cheat-sheet.md) | [Chapter 25: Selection Guide](volume-4/ch25-complete-selection-guide-and-complexity-reference.md) |
 
@@ -26,9 +27,11 @@ The full syllabus with chapter-by-chapter reading lists is in the [repository RE
 
 ## What makes this different
 
-**It doesn't stop at red-black trees.** Most treatments end where the undergraduate syllabus ends. This one continues through competitive-programming machinery (link-cut trees, wavelet trees, Mo's algorithm) into research-grade structures like FM-indexes and succinct trees, and then out the other side into distributed systems.
+**It doesn't stop at red-black trees.** Most treatments end where the undergraduate syllabus ends. This one continues through competitive-programming machinery (link-cut trees, wavelet trees, Mo's algorithm) into research-grade structures like FM-indexes and succinct trees, and then out the other side into distributed systems and AI systems.
 
 **Volume V argues something specific.** That network topologies and system designs *are* data structures, composed at scale. A routing table is a trie. Consistent hashing is a hash ring. A message queue is a persistent FIFO with durability guarantees. Once you see systems this way, system design stops being a separate discipline you memorize and starts being a subject you can reason about from first principles.
+
+**Volume VI makes the same argument about AI.** Agent memory, RAG and knowledge graphs are data structures in practice. A vector database is a layered proximity graph plus a quantization codebook. RAG is an inverted index, a vector index, bitmaps and a top-k heap composed under a ranking function. A knowledge graph is a triple store with permutation indexes. An LLM server keeps its KV cache in a page table and its shared prompts in a radix tree. AI engineering has new vocabulary on top of old structures, and this book teaches the structures.
 
 **Every chapter answers the same questions.** What is the idea? What invariant holds? What do the operations cost, and why? What does the code look like? Where is this actually used? Who invented it, and what problem forced them to?
 
@@ -38,7 +41,7 @@ The full syllabus with chapter-by-chapter reading lists is in the [repository RE
 
 ---
 
-## The five volumes
+## The six volumes
 
 **[Volume I: Foundations and Fundamentals](volume-1/index.md)**
 Complexity analysis, memory and pointers, arrays, linked lists, stacks, queues, trees, binary search trees, self-balancing trees, heaps, and B-trees. Everything a working programmer must know.
@@ -54,6 +57,9 @@ The contest arsenal and the research frontier: segment trees with lazy propagati
 
 **[Volume V: Network and System Design Data Structures](volume-5/index.md)**
 Distributed hash tables, consistent hashing, CRDTs, consensus, routing tables, storage engines, rate limiters, inverted indexes, and case studies of Spanner, Dynamo, Kafka, Delta Lake, and Cloudflare's edge.
+
+**[Volume VI: AI Systems as Data Structure Composition](volume-6/index.md)**
+Vector indexes (HNSW, IVF, product quantization, DiskANN), retrieval-augmented generation as composition (BM25, hybrid search, reciprocal rank fusion, reranking), knowledge graphs and GraphRAG, agent memory, and the inside of an LLM inference server: BPE, the KV cache, PagedAttention, radix-tree prefix caching and constrained decoding.
 
 ---
 

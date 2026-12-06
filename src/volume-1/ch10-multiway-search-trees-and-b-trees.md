@@ -429,7 +429,7 @@ B+ trees are optimized for range queries, common in databases.
 
 1. Only leaves store data/values; internal nodes store only keys
 2. Leaves are linked (usually doubly-linked)
-3. Internal nodes are routing nodes (like telephone switching)
+3. Internal nodes are routing nodes: their keys are copies used only to choose a child, and every real key also appears in a leaf
 
 ```
 B+ Tree (internal nodes):
@@ -555,9 +555,9 @@ Completely full leaves have a cost: the first insert into any of them splits it.
 
 ## 10.7 B* Trees
 
-B* trees modify B-trees to keep nodes at least 2/3 full:
-- Split only when two sibling nodes are full
-- Redistribute between siblings before splitting
+B* trees (described by Knuth in 1973) modify B-trees to keep nodes at least 2/3 full:
+- Redistribute keys into a sibling with room before splitting
+- Split only when a node and its sibling are both full, turning two full nodes into three nodes that are each about 2/3 full
 - More space-efficient than B-trees
 
 ## 10.8 2-3 Trees and 2-3-4 Trees
@@ -574,24 +574,29 @@ B* trees modify B-trees to keep nodes at least 2/3 full:
       │               /│\
 ```
 
-These are conceptual foundations for understanding B-trees and for implementing in-memory balanced trees.
+2-3-4 trees are B-trees of order 4: they add a 4-node with 3 keys and 4 children. Inserting into a 4-node splits it, sending the middle key up, exactly as in Section 10.3.
+
+These are conceptual foundations for understanding B-trees and for implementing in-memory balanced trees. A red-black tree is a binary encoding of a 2-3-4 tree, with red links joining the keys of one multiway node; [Chapter 8](ch08-self-balancing-trees.md) shows the mapping and how each red-black case corresponds to a split, borrow or merge here.
 
 ## 10.9 Real-World Applications
 
 **Database Systems**:
 - MySQL (InnoDB): B+ trees
-- PostgreSQL: B+ trees (primary), other indexes
+- PostgreSQL: the default index type is a Lehman and Yao B-link tree, a B+ tree with right-sibling links for concurrent access; GiST, GIN, BRIN, SP-GiST and hash indexes cover other access patterns
 - Oracle: B+ trees, B* trees
 - SQL Server: B+ trees
 
 **File Systems**:
-- NTFS (Windows): B+ trees
-- HFS+ (macOS): B-trees
-- ext4 (Linux): HTrees (generalized B+ trees)
-- ReiserFS: B-trees
+- NTFS (Windows): B+ trees for directory indexes
+- HFS+ (macOS before 2017): B-trees; APFS, its successor, also stores its metadata in B-trees
+- ext4 (Linux): HTree, a fixed-depth hashed B-tree variant, for large directories; extent trees for file block maps
+- ReiserFS: a B+ tree variant
 
-**Key-Value Stores**:
-- LevelDB: Skip list + SSTable with B-tree-like index
+**Knowledge Graphs**:
+- RDF triple stores index each (subject, predicate, object) triple several times, once per useful key order (SPO, POS, OSP), so that any pattern with a known subject, predicate or object becomes a range scan. Apache Jena's TDB keeps each of these orderings in its own B+ tree (see [Chapter 35: Knowledge Graphs as Data Structures](../volume-6/ch35-knowledge-graphs-as-data-structures.md))
+
+**Key-Value Stores** (not every one is a B-tree):
+- LevelDB: LSM tree (skip-list memtable plus sorted SSTable files, each with a block index)
 - RocksDB: LSM trees (log-structured merge)
 - Cassandra: LSM trees (memtable + SSTables), partitioned across nodes
 
@@ -617,18 +622,18 @@ These are conceptual foundations for understanding B-trees and for implementing 
 - Used in Cassandra, RocksDB, LevelDB
 - Components: memtable (in-memory), SSTables (disk)
 
-**R-tree**:
+**R-tree** (Guttman, 1984):
 - Balanced like a B-tree, but nodes hold bounding rectangles instead of key ranges
-- For multi-dimensional range queries
-- Used in geographic databases
+- For multi-dimensional range and nearest-neighbor queries
+- Used in geographic databases (PostGIS spatial indexes are R-trees built on PostgreSQL's GiST framework)
 
 ## 10.12 Historical Context
 
-B-trees were introduced by Rudolf Bayer and Edward McCreight in 1970 at Boeing. The "B" stands for "balanced," "broad," or "Boeing" (depending on source).
+B-trees were introduced by Rudolf Bayer and Edward McCreight in 1970 at Boeing Scientific Research Laboratories ("Organization and Maintenance of Large Ordered Indices", published in Acta Informatica in 1972). The authors never settled what the "B" stands for; McCreight later listed "balanced," "Bayer" and "Boeing" among the candidates, and others have suggested "broad" or "bushy."
 
-The B+ tree variant was introduced shortly after, optimized for databases.
+The B+ tree variant appeared in the early 1970s, optimized for databases.
 
-Donald Comer provided the comprehensive analysis in his 1979 paper "The Ubiquitous B-Tree," showing how B-trees dominated database indexing.
+Douglas Comer's 1979 survey "The Ubiquitous B-Tree" (ACM Computing Surveys) showed how B-trees, and B+ trees in particular, had come to dominate database indexing.
 
 The single-pass deletion of Section 10.4 is the formulation in Cormen, Leiserson and Rivest's *Introduction to Algorithms* (1990), and later editions with Stein. Theodore Johnson and Dennis Shasha's 1993 paper "B-Trees with Inserts and Deletes: Why Free-at-Empty Is Better Than Merge-at-Half" analysed the relaxed deletion that most database engines use instead.
 

@@ -18,7 +18,7 @@ Abstraction Level
                 Time series stores, Graph DBs
 ```
 
-The layers are not just an organising convenience. **each one is built by composing the layer beneath it**, and tracing a structure down through the stack usually explains why it behaves the way it does.
+The layers are not just an organising convenience: **each one is built by composing the layer beneath it**, and tracing a structure down through the stack usually explains why it behaves the way it does.
 
 A routing table is a trie is a tree is pointers into memory. An LSM tree is sorted runs plus a memtable plus Bloom filters, which are a bit array plus hash functions. A DHT is a hash function plus a ring plus a routing table plus failure detection. Nothing at the top of this diagram is novel at the bottom of it.
 
@@ -54,7 +54,7 @@ Prediction: Binary search within confidence bounds
 
 The reframing is genuine: an index is a function from key to position, and a model can approximate a function. A B-tree assumes nothing whatsoever about the key distribution, which makes it robust and also means it throws away information. Real key distributions (timestamps, auto-increment IDs, sorted identifiers) are highly regular, and a model that captures that regularity beats a structure that ignores it.
 
-The honest status, five years on from the original paper: **learned indexes remain mostly research, and the parts that shipped are elsewhere.** Updates are the hard problem. The original design was read-only, and while ALEX and the PGM-index support updates, distribution shift can force retraining. Worst-case bounds disappear, which matters for anything adversarial. And "neural network" oversells it: the models that work are staged linear regressions, because inference has to cost nanoseconds.
+The honest status, eight years on from the original paper (Kraska et al., 2018): **learned indexes remain mostly research, and the parts that shipped are elsewhere.** Updates are the hard problem. The original design was read-only, and while ALEX and the PGM-index support updates, distribution shift can force retraining. Worst-case bounds disappear, which matters for anything adversarial. And "neural network" oversells it: the models that work are staged linear regressions, because inference has to cost nanoseconds.
 
 What *has* landed from this line of work is less glamorous and more useful: learned cardinality estimation in query optimisers, learned cache-eviction policies, and learned Bloom filters. [Chapter 19](../volume-3/ch19-emerging-and-specialized-structures.md) covers the details.
 
@@ -71,7 +71,7 @@ Grover's algorithm gives a **quadratic** speedup for unstructured search: O(√n
 
 QRAM is the deeper problem. Most quantum algorithms with impressive speedups assume a memory that can be queried in superposition, and **no scalable QRAM has been built**. The theoretical speedups are frequently accounted without the cost of loading classical data into quantum state, which can erase the advantage entirely.
 
-The realistic near-term position: quantum computing will likely matter first for simulation, optimisation, and cryptography, not for data structures. The exception is cryptographic hashing: Grover halves the effective bit strength of a hash function, which is why post-quantum guidance recommends 256-bit hashes where 128 was sufficient. That is a live concern for Merkle trees and content-addressed storage.
+The realistic near-term position: quantum computing will likely matter first for simulation, optimisation, and cryptography, not for data structures. The exception is cryptographic hashing: Grover cuts a preimage search on an n-bit hash from about 2^n to about 2^(n/2) steps, which is why post-quantum guidance prefers 256-bit hashes such as SHA-256 for long-lived Merkle trees and content-addressed storage. Collision resistance, which those structures also rely on, is already only 2^(n/2) against classical birthday attacks, and quantum algorithms improve on that little in practice.
 
 ## 32.3 The Road Ahead
 
@@ -83,9 +83,9 @@ The realistic near-term position: quantum computing will likely matter first for
 
 Two shifts already underway deserve to be added, because they are changing decisions today rather than eventually.
 
-**Vector search became infrastructure in about three years.** Embedding models turned similarity search from a niche problem into a default component of application architecture, and the structures that serve it (HNSW graphs, IVF, product quantization) went from papers to production defaults faster than almost anything in this book's history. Note what drove it: not a better algorithm, but a change in what data looked like. Structures follow workloads.
+**Vector search became infrastructure in about three years.** Embedding models turned similarity search from a niche problem into a default component of application architecture, and the structures that serve it (HNSW graphs, IVF, product quantization) went from papers to production defaults faster than almost anything in this book's history. Note what drove it: not a better algorithm, but a change in what data looked like. Structures follow workloads. The same is true one layer down, inside the servers that run language models, where a decades-old idea (paged virtual memory) became the standard way to manage the KV cache. [Volume VI](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md) follows both shifts in detail.
 
-**NVMe is quietly reopening settled questions.** A great deal of received wisdom: B-trees over hash indexes on disk, LSM trees over in-place updates, "random I/O is catastrophic". Was calibrated against spinning disks where a seek cost 10ms. On NVMe a random read costs about 10μs, a thousandfold improvement, and the gap between sequential and random access narrows from 10,000× to something closer to 10×. Several tradeoffs that were obvious in 2005 are now genuinely arguable. When the hardware assumptions under a piece of conventional wisdom change by three orders of magnitude, the wisdom deserves rechecking.
+**NVMe is quietly reopening settled questions.** A great deal of received wisdom (B-trees over hash indexes on disk, LSM trees over in-place updates, "random I/O is catastrophic") was calibrated against spinning disks where a seek cost 10ms. On NVMe a random read costs about 10μs, a thousandfold improvement, and the gap between sequential and random access narrows from 10,000× to something closer to 10×. Several tradeoffs that were obvious in 2005 are now genuinely arguable. When the hardware assumptions under a piece of conventional wisdom change by three orders of magnitude, the wisdom deserves rechecking.
 
 The general lesson across both: **the structures that win are the ones that answer a question created by a hardware or workload shift.** LSM trees won when write amplification on flash started to matter. HNSW won when embeddings created a new query type. Neither was primarily an algorithmic advance.
 
@@ -111,7 +111,7 @@ Four of those are worth sharpening, because as stated they are easy to agree wit
 
 Three more that this book has argued throughout:
 
-8. **Identify the repeated question.** Every algorithm asks one thing over and over. "which is nearest", "have I seen this", "would this create a cycle". Name it, and the structure is usually obvious. Get it wrong and no optimisation will save you ([Chapter 21](../volume-3/ch21-algorithm-design-using-data-structures.md)).
+8. **Identify the repeated question.** Every algorithm asks one thing over and over: "which is nearest", "have I seen this", "would this create a cycle". Name it, and the structure is usually obvious. Get it wrong and no optimisation will save you ([Chapter 21](../volume-3/ch21-algorithm-design-using-data-structures.md)).
 
 9. **Abstract the interface, document the cost.** A `List` backed by an array and one backed by a linked list have identical signatures and completely different performance. Hiding the layout is good design; hiding the cost is how O(n²) loops get written by accident.
 

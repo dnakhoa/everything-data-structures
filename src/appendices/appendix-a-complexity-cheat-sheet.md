@@ -59,14 +59,14 @@ Two rows worth reading carefully. **Skip list space is O(n) expected**, not O(n 
 
 | Structure | Search (avg) | Search (worst) | Insert | Delete | Space |
 |-----------|-------------|----------------|--------|--------|-------|
-| Hash table (chaining) | O(1) | O(n) | O(1)★ | O(1) | O(n + m) |
+| Hash table (chaining) | O(1) | O(n) | O(1)★ | O(1 + α) | O(n + m) |
 | Hash table (open addressing) | O(1) | O(n) | O(1)★ | O(1) | O(m) |
 | Robin Hood hashing | O(1) | O(n) | O(1)★ | O(1), backward shift | O(m) |
 | Swiss table | O(1) | O(n) | O(1)★ | O(1) | O(m) plus 1 control byte per slot |
 | Cuckoo hashing | O(1) | **O(1) worst case** | O(1)★ expected | O(1) | O(n) |
 | Perfect hashing (static) | O(1) | O(1) | n/a | n/a | O(n) |
 
-Where **m** = number of buckets. Cuckoo hashing is the notable row: it is one of the few hash schemes with a genuine O(1) *worst-case* lookup, because a key can only live in one of two positions. Insertion pays for it, and can fail and require a full rehash.
+Where **m** = number of buckets and **α** = n/m, the load factor (a delete must first find the key in its chain). Cuckoo hashing is the notable row: it is one of the few hash schemes with a genuine O(1) *worst-case* lookup, because a key can only live in one of two positions. Insertion pays for it, and can fail and require a full rehash.
 
 Robin Hood hashing has the same *average* probe length as plain linear probing; what it improves is the variance, so the longest probe sequence and the cost of an unsuccessful lookup (which can stop early) drop sharply at high load. ([Chapter 12](../volume-2/ch12-hash-tables.md))
 
@@ -81,13 +81,13 @@ Java's `HashMap` converts a bucket to a red-black tree past 8 entries, giving O(
 | d-ary heap | O(1) | O(log_d n) | O(d·log_d n) | O(log_d n) | O(n) | O(n) |
 | Binomial heap | O(log n) | O(1)★ | O(log n) | O(log n) | O(log n) | O(n) |
 | Fibonacci heap | O(1) | O(1) | O(log n)★ | O(1)★ | O(1) | O(n) |
-| Pairing heap | O(1) | O(1) | O(log n)★ | o(log n)★, exact bound open | O(1) | O(n) |
+| Pairing heap | O(1) | O(1) | O(log n)★ | o(log n)★, at least log log n (exact bound open) | O(1) | O(n) |
 
 Building a heap from n existing elements is **O(n)**, not O(n log n): Floyd's bottom-up heapify. This surprises people and is worth remembering.
 
 The pairing heap's decrease-key is known to be Ω(log log n)★ (Fredman, 1999) and o(log n)★ (Pettie's 2005 bound is O(2^(2√(log log n)))★), but its exact cost is still an open problem.
 
-Fibonacci heaps have the best bounds on this table and lose to binary heaps on most real workloads; see [Chapter 19](../volume-3/ch19-emerging-and-specialized-structures.md).
+Fibonacci heaps have the best bounds on this table and lose to binary heaps on most real workloads; see [Chapter 9](../volume-1/ch09-heaps-and-priority-queues.md).
 
 ## A.5 Graphs
 
@@ -150,7 +150,7 @@ A Bloom filter with 1% false-positive rate needs about 9.6 bits per element rega
 | Segment tree + lazy propagation | O(n) | O(log n) | O(log n) range | O(n) |
 | Sparse table | O(n log n) | O(1) | Not supported | O(n log n) |
 | Sqrt decomposition | O(n) | O(√n) | O(1) | O(n) |
-| Mo's algorithm | n/a | O(√n) ★ per query | n/a | O(n) |
+| Mo's algorithm | n/a | O((n + q)√n) total, offline | n/a | O(n) |
 | Heavy-light decomposition | O(n) | O(log² n) | O(log² n) | O(n) |
 | Link-cut tree | O(n) | O(log n)★ | O(log n)★ | O(n) |
 | Wavelet tree | O(n log σ) | O(log σ) | Static | O(n log σ) |
@@ -160,9 +160,9 @@ A Bloom filter with 1% false-positive rate needs about 9.6 bits per element rega
 | Palindromic tree (eertree) | O(n) | O(1)★ | Incremental | O(n) |
 | Li Chao tree | O(n log C) by n inserts | O(log C) | O(log C) | O(n) |
 
-Where **σ** = alphabet size, **m** = pattern length, **C** = coordinate range.
+Where **σ** = alphabet size, **m** = pattern length, **C** = coordinate range, **q** = number of queries.
 
-Mo's algorithm is offline and processes q queries in O((n + q)√n) *total*; the O(√n) figure is the amortized per-query share, not a bound on any single query.
+Mo's algorithm is offline and processes q queries in O((n + q)√n) *total*. That is a bound on the whole batch, not on any single query: one query can cost O(n) on its own.
 
 ## A.8 Array and Sequence Techniques
 

@@ -10,9 +10,9 @@
   - [Chapter 1: The Philosophy and Mathematics of Data Structures](volume-1/ch01-the-philosophy-and-mathematics-of-data-structures.md)
   - [Chapter 2: Primitive Types and Memory Organization](volume-1/ch02-primitive-types-and-memory-organization.md)
 - [Part 2: Fundamental Linear Structures]()
-  - [Chapter 3: Arrays—The Foundation of Contiguous Storage](volume-1/ch03-arrays-the-foundation-of-contiguous-storage.md)
-  - [Chapter 4: Linked Lists—The Art of Distributed Storage](volume-1/ch04-linked-lists-the-art-of-distributed-storage.md)
-  - [Chapter 5: Stacks and Queues—Ordered Access Patterns](volume-1/ch05-stacks-and-queues-ordered-access-patterns.md)
+  - [Chapter 3: Arrays: The Foundation of Contiguous Storage](volume-1/ch03-arrays-the-foundation-of-contiguous-storage.md)
+  - [Chapter 4: Linked Lists: The Art of Distributed Storage](volume-1/ch04-linked-lists-the-art-of-distributed-storage.md)
+  - [Chapter 5: Stacks and Queues: Ordered Access Patterns](volume-1/ch05-stacks-and-queues-ordered-access-patterns.md)
 - [Part 3: Hierarchical Structures and Trees]()
   - [Chapter 6: Tree Fundamentals and Binary Trees](volume-1/ch06-tree-fundamentals-and-binary-trees.md)
   - [Chapter 7: Binary Search Trees](volume-1/ch07-binary-search-trees.md)
@@ -23,7 +23,7 @@
 # Volume II: Advanced Structures and Algorithms
 
 - [Overview](volume-2/index.md)
-- [Chapter 11: Graphs—Modeling Relationships](volume-2/ch11-graphs-modeling-relationships.md)
+- [Chapter 11: Graphs: Modeling Relationships](volume-2/ch11-graphs-modeling-relationships.md)
 - [Chapter 12: Hash Tables](volume-2/ch12-hash-tables.md)
 - [Chapter 13: String Data Structures](volume-2/ch13-string-data-structures.md)
 
@@ -53,9 +53,18 @@
 - [Chapter 27: Distributed Data Structures](volume-5/ch27-distributed-data-structures.md)
 - [Chapter 28: Network Topology and Routing Data Structures](volume-5/ch28-network-topology-and-routing-data-structures.md)
 - [Chapter 29: System Design as Data Structure Composition](volume-5/ch29-system-design-as-data-structure-composition.md)
-- [Chapter 30: Advanced System Patterns and Case Studies](volume-5/ch30-advanced-system-patterns-and-case-studies.md)
+- [Chapter 30: Advanced System Patterns](volume-5/ch30-advanced-system-patterns-and-case-studies.md)
 - [Chapter 31: Real-World Case Studies](volume-5/ch31-real-world-case-studies.md)
 - [Chapter 32: Synthesis and Future Directions](volume-5/ch32-synthesis-and-future-directions.md)
+
+# Volume VI: AI Systems as Data Structure Composition
+
+- [Overview](volume-6/index.md)
+- [Chapter 33: Vector Indexes: Nearest Neighbor Search at Embedding Scale](volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)
+- [Chapter 34: Retrieval-Augmented Generation as Data Structure Composition](volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)
+- [Chapter 35: Knowledge Graphs as Data Structures](volume-6/ch35-knowledge-graphs-as-data-structures.md)
+- [Chapter 36: Agent Memory as Data Structures](volume-6/ch36-agent-memory-as-data-structures.md)
+- [Chapter 37: Inside the Model Server](volume-6/ch37-inside-the-model-server.md)
 
 # Appendices
 

@@ -21,7 +21,7 @@ Insert 1, 2, 3, 4, 5, 6, 7:
                 \
                  7
 
-Height = 7, Search = O(7)
+Height = 6 (7 levels), searching for 7 takes 7 comparisons
 ```
 
 Now consider the same in a balanced tree:
@@ -35,7 +35,7 @@ Same keys, balanced:
      / \   / \
     1   3 5   7
 
-Height = 3, Search = O(3)
+Height = 2 (3 levels), any search takes at most 3 comparisons
 ```
 
 The difference becomes dramatic at scale:
@@ -336,15 +336,15 @@ The children are checked before the parent, so each stored height is compared ag
 
 ### AVL Properties
 
-- Height ≤ 1.44 log₂(n+1) (tight bound)
+- Height < 1.4405 log₂(n + 2) − 0.3277, roughly 1.44 log₂ n; the worst case is a Fibonacci tree
 - Search, insert, delete: O(log n)
-- Insert may require at most 2 rotations
+- Insert needs at most one single or one double rotation (at most 2 rotations)
 - Delete may require up to O(log n) rotations
 - Better for read-heavy workloads
 
 ## 8.3 Red-Black Trees
 
-Red-black trees use color bits instead of heights, enabling simpler rebalancing.
+Red-black trees use one color bit per node instead of a height, and tolerate more imbalance than AVL trees in exchange for fewer rotations per update.
 
 ### Red-Black Properties
 
@@ -391,8 +391,8 @@ Case 3: Uncle is black, line
 
 ```c
 void insert_rb(Node **root, int key) {
-    // Standard BST insert
-    Node *new = bst_insert(*root, key);
+    // BST insert that sets parent pointers and returns the new node
+    Node *new = bst_insert_node(root, key);
     new->color = RED;
 
     // Fix violations
@@ -484,9 +484,9 @@ Every root-to-NIL path still has 3 black nodes before the NIL, and no red node h
 | Aspect | AVL | Red-Black |
 |--------|-----|-----------|
 | Balance criterion | Stricter | More relaxed |
-| Tree height | ≤ 1.44 log₂(n) | ≤ 2 log₂(n) |
+| Tree height | about 1.44 log₂ n | ≤ 2 log₂(n + 1) |
 | Search performance | Better | Slightly worse |
-| Insert performance | More rotations | Fewer rotations |
+| Insert performance | At most 2 rotations, but more height updates | At most 2 rotations, plus recoloring |
 | Delete performance | Up to O(log n) rotations | At most 3 rotations |
 | Memory overhead | Height field | Color bit |
 | Use case | Read-heavy | Write-heavy |
@@ -786,7 +786,7 @@ T1  x               T1 T2 T3 T4
 
 Using the potential method with potential = Σ log₂(size(i)), each splay operation costs O(log n) amortized.
 
-Key property: Recently accessed elements are near the root (temporal locality). For repeated access to same element, splay trees are optimal.
+Key property: Recently accessed elements are near the root (temporal locality). Splay trees are *statically optimal*: on any access sequence they are within a constant factor of the best fixed BST for that sequence's access frequencies. Whether they are within a constant factor of the best BST that may also restructure itself (the *dynamic optimality conjecture*, Sleator and Tarjan 1985) is still open.
 
 ### Splay Tree Properties
 
@@ -806,19 +806,20 @@ Scapegoat trees maintain balance by rebuilding subtrees when they become too unb
 A tree is α-weight-balanced if for every node:
 size(child) ≤ α × size(node)
 
-Typical α is strictly between 0.5 and 1 (α = 0.5 demands near-perfect balance; α close to 1 allows almost any shape)
+Typical α is strictly between 0.5 and 1 (α = 0.5 demands near-perfect balance; α close to 1 allows almost any shape); common choices are 0.6 to 0.75.
 
 ### Insertion
 
 1. Insert as in BST
 2. Walk back to root tracking path
-3. If height > log_1/α (n), find scapegoat and rebuild
+3. If the new node's depth exceeds log_{1/α}(n), find a scapegoat and rebuild its subtree into a perfectly balanced one
 
-The scapegoat is not necessarily the deepest unbalanced node; any node on the path that restores balance works.
+The scapegoat is an ancestor of the new node that violates α-weight balance; one is guaranteed to exist whenever the depth bound is broken. Walking up from the new node and taking the first violator found works.
 
 ### Properties
 
 - No rotations needed (simpler than AVL/Red-Black)
+- No per-node balance data: only the tree size and its recent maximum
 - O(log n) amortized insert/delete
 - O(log n) worst-case search
 - Simple to implement
@@ -841,9 +842,22 @@ import random
 class TreapNode:
     def __init__(self, key, priority=None):
         self.key = key
-        self.priority = priority or random.random()
+        # Smaller priority = closer to the root (min-heap order)
+        self.priority = random.random() if priority is None else priority
         self.left = None
         self.right = None
+
+def rotate_right(node):
+    child = node.left
+    node.left = child.right
+    child.right = node
+    return child
+
+def rotate_left(node):
+    child = node.right
+    node.right = child.left
+    child.left = node
+    return child
 
 def treap_insert(root, node):
     if not root:
@@ -883,10 +897,9 @@ def treap_insert(root, node):
 
 | Tree Type | Real-World Uses |
 |-----------|----------------|
-| Red-Black | Linux kernel (completely fair scheduler), Java's TreeMap/TreeSet, C++ STL (typically) |
-| AVL | Databases with frequent lookups, file systems |
-| Splay | Network routing (LRU caches), memory allocators |
-| Treap | Skip list alternative in some databases |
+| Red-Black | Linux kernel (scheduler run queues under both CFS and its successor EEVDF, high-resolution timers, epoll), Java's TreeMap/TreeSet, C++ `std::map`/`std::set` in the major standard libraries |
+| AVL | OpenZFS and the illumos kernel (the `avl_tree_t` used for many in-memory indexes) |
+| Splay | FreeBSD's virtual memory map entries, GCC's libiberty splay-tree library |
 
 ## 8.11 Historical Context
 

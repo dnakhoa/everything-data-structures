@@ -8,7 +8,7 @@ Research-grade data structures push the boundaries of what is theoretically poss
 
 ### Conceptual Foundation
 
-Succinct data structures store information in space close to the theoretical minimum while supporting efficient operations. They achieve entropy-compressed space.
+Succinct data structures store information in space close to the theoretical minimum while supporting efficient operations.
 
 **Space Bounds** (Z = the information-theoretic minimum number of bits for the object):
 - **Implicit:** Z + O(1) bits
@@ -51,6 +51,8 @@ class SuccinctBitVector:
         return lo
 ```
 
+This sketch shows the idea, not the real thing. Storing a full counter per 64 bits doubles the space, the in-block count scans up to 64 entries, and `select` is a binary search costing O(log n) rank calls. Production bit vectors use two levels of counters (Jacobson's superblocks and blocks) plus a hardware popcount for O(1) rank in o(n) extra bits, and Clark's sampled directory for O(1) select.
+
 ## 24.3 Succinct Trees (LOUDS, BP, DFUDS)
 
 ### Balanced Parentheses (BP)
@@ -75,6 +77,8 @@ def find_open(bp, i):
     return i
 ```
 
+These linear scans show the semantics. Succinct BP implementations answer both in O(log n), or O(1) with more machinery, using a range min-max tree over the excess (opens minus closes) sequence.
+
 ### LOUDS (Level-Order Unary Degree Sequence)
 
 Level-order traversal with unary degree encoding. Each node: (degree times '(') + ')'.
@@ -90,7 +94,7 @@ Level-order traversal with unary degree encoding. Each node: (degree times '(') 
 
 ### Conceptual Foundation
 
-Wavelet matrices extend wavelet trees with better space utilization for large alphabets, using one bitmap per bit level with rank/select.
+Wavelet matrices (Claude, Navarro and Ordóñez, 2015) extend wavelet trees with better space utilization for large alphabets, using one bitmap per bit level with rank/select.
 
 **Improvements over Wavelet Tree:**
 - No separate child arrays
@@ -116,6 +120,12 @@ def bwt(s):
     suffixes = sorted(range(len(s)), key=lambda i: s[i:])
     return ''.join(s[i-1] for i in suffixes), suffixes
 ```
+
+(Sorting suffixes by slicing is O(n² log n), fine for illustration; real builds use SA-IS or a similar linear-time suffix-array algorithm.)
+
+The BWT's last column L is a permutation of the text, and the first column F is just L sorted. Two small tables make it searchable: `C[c]`, the number of characters smaller than c, and `Occ(c, i)`, the number of c's in `L[:i]`. Together they give the **LF-mapping**: row i of the sorted rotations, stepped back one character, becomes row `C[L[i]] + Occ(L[i], i)`. Walking LF repeatedly reads the text backwards, which is why the text itself can be discarded. **Backward search** uses the same tables to count a pattern in O(|P|) steps without decompressing, extending the match one character to the left at a time; Exercise 24.7 builds it. Locating occurrences keeps only every k-th suffix-array entry and walks LF from each matching row until it reaches a sampled one, O(k) steps per occurrence. Genome aligners such as BWA and Bowtie run exactly this loop.
+
+The same structures now index LLM training data: infini-gram (Liu et al., 2024) answers n-gram counts over trillions of tokens with suffix arrays, and infini-gram mini (2025) switches to an FM-index to make the index far smaller than a suffix array over the same text.
 
 ## 24.6 Cache-Oblivious Data Structures
 
@@ -448,7 +458,7 @@ class FatNode:
 
 ### Conceptual Foundation
 
-CRDTs achieve eventual consistency in distributed systems without coordination. Operations commute, guaranteeing convergence.
+CRDTs achieve eventual consistency in distributed systems without coordination. In the state-based form, replicas merge with a join that is commutative, associative, and idempotent, so they converge whatever the order or repetition of merges (see [Chapter 19](../volume-3/ch19-emerging-and-specialized-structures.md)). Operation-based CRDTs instead require concurrent operations to commute, and rely on causal, exactly-once delivery.
 
 ### G-Counter (Grow-only)
 
@@ -476,40 +486,33 @@ class GCounter:
 | G-Set | Add | Grow-only |
 | 2P-Set | Add, Remove | Remove-wins (no re-add) |
 | LWW-Register | Assign | Last-write-wins |
-| OR-Set | Add with tag, Remove | Tag-based |
+| OR-Set | Add with tag, Remove observed tags | Add-wins |
 
 ## 24.11 Dynamic Graph Algorithms
 
-### Holm-de Lichtenberg-Thorup (HDnT)
+### Holm-de Lichtenberg-Thorup (HDT)
 
-Fully dynamic connectivity with O(log² n) amortized updates and O(log n / log log n) queries:
+Fully dynamic connectivity (insert edge, delete edge, "are u and v connected?") with O(log² n) amortized updates and O(log n / log log n) queries (Holm, de Lichtenberg and Thorup, 2001).
 
-```python
-class HDnTConnectivity:
-    def __init__(self, n):
-        self.n = n
-        self.LOG = int(math.log2(n)) + 1
-        self.levels = [[] for _ in range(self.LOG)]
-        self.spanning_forests = [None] * self.LOG
-```
+The structure maintains a spanning forest, stored in Euler tour trees, and gives every edge a level from 0 up to log n. The invariant is that the components formed by edges of level at least i have at most n/2^i vertices. Deleting a non-tree edge is trivial. Deleting a tree edge splits a tree, and the algorithm searches for a replacement among non-tree edges of the smaller half, starting at the deleted edge's level and moving down; each edge it inspects and rejects is pushed up one level. An edge can rise only log n times, which pays for the searching. Inserting an edge just places it at level 0.
 
 ### Dynamic Shortest Paths
 
 | Type | Best Known |
 |------|------------|
-| Decremental APSP | O(mn) total |
-| Fully dynamic | O(n²) per update |
+| Decremental SSSP, unweighted | O(mn) total (Even and Shiloach, 1981) |
+| Fully dynamic APSP | Õ(n²) amortized per update (Demetrescu and Italiano, 2004; Thorup, 2004) |
 | (1+ε)-approx | Near-linear |
 
 ## 24.12 String B-Trees
 
-B-trees optimized for string keys:
+B-trees optimized for string keys (Ferragina and Grossi, 1999), with a Patricia trie inside each node so comparisons do not re-read whole keys. For a pattern P:
 
 | Operation | I/O Complexity |
 |-----------|----------------|
-| Search | O(log_B n) |
-| Prefix search | O(log_B n + output) |
-| Range search | O(log_B n + output/B) |
+| Search | O(\|P\|/B + log_B n) |
+| Prefix search | O(\|P\|/B + log_B n + occ/B) |
+| Range search | O(\|P\|/B + log_B n + occ/B) |
 
 ## 24.13 Fractional Cascading
 
@@ -526,7 +529,7 @@ def fractional_cascading_search(layers, query):
     return pos
 ```
 
-**Speedup:** O(log n + k) vs O(Σ log n_i)
+**Speedup:** searching one key in k sorted catalogs costs O(log n + k) instead of O(k log n) (Chazelle and Guibas, 1986). Each catalog is augmented with a fraction of the next one's entries and pointers into it, so after one binary search every later position is found in O(1).
 
 ## 24.14 Melding Data Structures
 
@@ -543,20 +546,22 @@ Combine data structures efficiently:
 
 ### Emerging Areas
 
-| Area | Challenge | State |
-|------|-----------|-------|
-| Succinct graphs | Space-time tradeoffs | O(n) space |
-| Dynamic graph minors | Subgraph isomorphism | Active research |
-| Learned indexes | Replace B-trees with neural nets | Emerging |
-| Quantum DS | Quantum advantage | Theoretical |
-| DNA storage | Extreme longevity | Nanostores |
+| Area | Recent result | Why it matters |
+|------|---------------|----------------|
+| Open addressing | Farach-Colton, Krapivin and Kuszmaul (2025) disproved Yao's 1985 conjecture that uniform probing is optimal among greedy schemes | A textbook hash-table bound stood for 40 years and was wrong |
+| Shortest paths | Duan, Mao, Mao, Shu and Yin (2025): directed SSSP in O(m log^(2/3) n), below the sorting barrier | Dijkstra with a Fibonacci heap is no longer the end of the story |
+| Graph algorithms via dynamic structures | Chen, Kyng, Liu, Peng, Probst Gutenberg and Sachdeva (2022): maximum flow in almost-linear time | The algorithm is a long sequence of queries to a dynamic data structure |
+| Learned indexes | PGM-index and ALEX, built from piecewise-linear models rather than neural networks; production use in Bigtable | Model the key distribution, then search locally |
+| Graph-based vector search | Indyk and Xu (2023) proved worst-case bounds for one DiskANN variant and showed other popular indexes can degrade to linear-time queries | HNSW and DiskANN are used everywhere with almost no theory behind them |
 
 ### Open Problems
 
-1. Dynamic connectivity in true O(log n)?
-2. Sub-logarithmic string operations?
-3. Persistent arrays with O(1) space per version?
-4. Cache-oblivious sorting optimal?
+1. **Dynamic connectivity in O(log n).** The lower bound is Ω(log n) per operation (Pătraşcu and Demaine, 2006). The best amortized bounds are O(log n (log log n)²) randomized (Huang, Huang, Kopelowitz, Pettie and Thorup, 2017) and O(log² n / log log n) deterministic (Wulff-Nilsen, 2013).
+2. **Dynamic optimality.** Are splay trees within a constant factor of the best binary search tree on every access sequence? Sleator and Tarjan conjectured it in 1985; the best proven ratio is O(log log n), by Tango trees (Demaine et al., 2004).
+3. **Pairing heaps.** The amortized cost of `decrease-key` lies between Ω(log log n) and O(2^(2√(log log n))), and nobody knows where.
+4. **Shortest paths.** How far below O(m + n log n) can directed single-source shortest paths with real weights go?
+
+Cache-oblivious sorting, sometimes listed here, is settled: funnelsort is optimal under the tall-cache assumption, and Brodal and Fagerberg (2003) proved the assumption necessary.
 
 ## Exercises
 

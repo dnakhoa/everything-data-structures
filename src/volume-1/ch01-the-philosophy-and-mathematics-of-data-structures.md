@@ -10,9 +10,9 @@ Now consider representing the same family tree as a tree structure, where each n
 
 This relationship between structure and operation lies at the heart of data structure design. There is no universally "best" data structure; there are only structures that are better or worse for particular access patterns, modification patterns, and constraints.
 
-## 1.2 The Abrahamic Truth: No Free Lunch
+## 1.2 No Free Lunch
 
-The No Free Lunch Theorem, originally formulated in optimization, has profound implications for data structure design. Simply stated: no data structure can excel at all operations. If you want fast search, you sacrifice fast insertion (or vice versa). If you want minimal memory, you sacrifice speed. If you want deterministic worst-case performance, you sacrifice average-case performance.
+By analogy with the No Free Lunch theorems of optimization (Wolpert and Macready, 1997), which show that no optimizer beats all others when averaged over every possible problem, data structure design has its own version. Simply stated: no data structure can excel at all operations. If you want fast search, you sacrifice fast insertion (or vice versa). If you want minimal memory, you sacrifice speed. If you want deterministic worst-case performance, you sacrifice average-case performance.
 
 This fundamental trade-off is why we have so many data structures. Each structure represents a different point in the multi-dimensional space of possible trade-offs. The practitioner's art lies in understanding which trade-offs matter for their specific application.
 
@@ -71,15 +71,36 @@ When we say comparison-based sorting requires Ω(n log n), we're establishing th
 
 ∃ c₁ > 0, ∃ c₂ > 0, ∃ n₀ > 0, such that ∀ n ≥ n₀: c₁·g(n) ≤ f(n) ≤ c₂·g(n)
 
-When we say mergesort is Θ(n log n), we mean this is both an upper bound (it won't be slower) and a lower bound (you can't do better).
+When we say mergesort is Θ(n log n), we mean this is both an upper bound (it won't be slower) and a lower bound (mergesort itself never runs asymptotically faster than n log n, even on favorable inputs). That is a statement about this algorithm. The statement that *no* comparison sort can beat n log n is a lower bound on the problem, covered in Section 1.7.
 
 ### Little-o and Little-Omega: Asymptotic Inequalities
 
-o(f(n)) means "grows strictly slower than f(n)":
+g(n) = o(f(n)) means g "grows strictly slower than f(n)":
 lim(n→∞) g(n)/f(n) = 0
 
-ω(f(n)) means "grows strictly faster than f(n)":
+g(n) = ω(f(n)) means g "grows strictly faster than f(n)":
 lim(n→∞) g(n)/f(n) = ∞
+
+### Recurrences and the Master Theorem
+
+Recursive algorithms are analyzed by writing a recurrence for their running time. Divide-and-conquer algorithms that split a problem of size n into a subproblems of size n/b, plus f(n) work to split and combine, satisfy:
+
+T(n) = a·T(n/b) + f(n)
+
+The Master Theorem solves this by comparing f(n) with n^(log_b a), the total work done at the leaves of the recursion tree:
+
+| Case | Condition | Result |
+|------|-----------|--------|
+| 1. Leaves dominate | f(n) = O(n^(log_b a − ε)) for some ε > 0 | T(n) = Θ(n^(log_b a)) |
+| 2. Balanced | f(n) = Θ(n^(log_b a)) | T(n) = Θ(n^(log_b a) · log n) |
+| 3. Root dominates | f(n) = Ω(n^(log_b a + ε)) and a·f(n/b) ≤ c·f(n) for some c < 1 | T(n) = Θ(f(n)) |
+
+Examples:
+- Binary search: T(n) = T(n/2) + O(1). Here n^(log_2 1) = 1, case 2, so Θ(log n).
+- Mergesort: T(n) = 2T(n/2) + Θ(n). Here n^(log_2 2) = n, case 2, so Θ(n log n).
+- Karatsuba multiplication: T(n) = 3T(n/2) + Θ(n). Here n^(log_2 3) ≈ n^1.585 dominates, case 1.
+
+The theorem does not cover every recurrence: subproblems of unequal size, or f(n) falling between the cases (for example f(n) = n / log n with a = b = 2), need the recursion-tree method or the more general Akra-Bazzi theorem.
 
 ## 1.4 Common Complexity Classes
 
@@ -92,7 +113,7 @@ Understanding the practical implications of different complexity classes is esse
 
 **Constant Time: O(1)**
 - Array indexed access
-- Hash table lookup (with good hash function)
+- Hash table lookup (expected, with a good hash function)
 - Bit operations
 - Stack push/pop
 - Queue enqueue/dequeue
@@ -101,7 +122,7 @@ The signature of O(1) is "doesn't depend on n." Whether you have 10 elements or 
 
 **Logarithmic Time: O(log n)**
 - Binary search in sorted array
-- Balanced tree operations (BST, AVL, Red-Black, B-Tree)
+- Balanced tree operations (AVL, Red-Black, B-Tree)
 - Skip list operations (expected, not worst case)
 
 Logarithmic growth is remarkably slow. Even at n = 1 billion, log₂(n) ≈ 30. This means an O(log n) operation takes at most about 30 steps for a billion elements.
@@ -111,7 +132,7 @@ O(log n) is the floor for comparison-based search, but not for every kind of sea
 **Linear Time: O(n)**
 - Sequential scan of array
 - Linked list traversal
-- Breadth-first or depth-first graph search
+- Breadth-first or depth-first graph search: O(V + E), linear in the size of the graph
 - Counting sort (under constraints)
 - Hash table operations with poor hash function
 
@@ -144,7 +165,7 @@ Consider a dynamic array (like Python's list or Java's ArrayList). When it fills
 Over n insert operations, the total cost is:
 n + (1 + 2 + 4 + 8 + ... + n) ≤ n + 2n = 3n
 
-So the amortized cost per insert is O(3n/n) = O(1). Each individual insert is O(1) on average, even though occasional inserts are O(n).
+So the amortized cost per insert is O(3n/n) = O(1). Each insert is O(1) amortized, even though occasional inserts are O(n). Note that "amortized" is not "average over random inputs": the bound holds for every sequence of operations.
 
 Three techniques for amortized analysis exist:
 
@@ -195,8 +216,8 @@ The proof uses a decision tree argument. Any comparison sort can be represented 
 **Static Dictionary: Ω(log n)**
 For static sets (no insertions or deletions), any comparison-based structure answering membership queries needs Ω(log n) comparisons in the worst case. This is why binary search and balanced binary trees are optimal among comparison-based structures for static ordered sets. Hashing escapes the bound because it does not compare keys: FKS perfect hashing answers static membership in O(1) worst-case time with O(n) space.
 
-**Dynamic Dictionary: Ω(1)**
-Surprisingly, with amortization or randomization, we can achieve O(1) expected time for dynamic sets. Hash tables achieve this, though at the cost of worst-case degradation.
+**Dynamic Dictionary: O(1) expected**
+Surprisingly, with amortization or randomization, we can achieve O(1) expected time for dynamic sets. Hash tables achieve this, though at the cost of O(n) worst case for a single operation and no support for ordered queries. Cuckoo hashing and dynamic perfect hashing keep lookups O(1) in the worst case, with insertions O(1) amortized expected.
 
 ## 1.8 References for Further Study
 
@@ -206,7 +227,12 @@ The mathematical foundations of data structures draw from several disciplines:
 - **Information Theory**: Entropy bounds on compression and encoding
 - **Algebra**: Group theory in symmetric structures, polynomial methods
 - **Probability**: Randomization in skip lists, hashing, and probabilistic data structures
-- **Algebraic Topology**: Recent connections to persistent homology and spatial data structures
+
+Standard references:
+
+- Cormen, Leiserson, Rivest and Stein, *Introduction to Algorithms*, 4th ed. (MIT Press, 2022). Asymptotic notation, recurrences, amortized analysis.
+- Donald Knuth, *The Art of Computer Programming*, Vol. 1 (Fundamental Algorithms) and Vol. 3 (Sorting and Searching).
+- Robert Tarjan, "Amortized Computational Complexity", *SIAM Journal on Algebraic and Discrete Methods* 6(2), 1985. The survey that set out amortized analysis, including the potential method, as a general technique.
 
 ## Exercises
 

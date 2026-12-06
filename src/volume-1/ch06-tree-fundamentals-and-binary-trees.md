@@ -22,8 +22,8 @@ A tree T is a connected acyclic graph. Equivalently, a tree is a set of nodes wh
               E  F  G     H
              /   |
             I    J
-              |
-             (I is descendant of E, B, A; ancestor of itself)
+
+(I is a descendant of E, B and A; A, B and E are ancestors of I)
 ```
 
 **Key Terms:**
@@ -44,11 +44,18 @@ A tree T is a connected acyclic graph. Equivalently, a tree is a set of nodes wh
 For a tree with n nodes:
 - Exactly n-1 edges (each node except root has one edge to its parent)
 - A binary tree with maximum nodes for a given height is "perfect"
-- A tree with minimum height for a given n is "balanced"
+- A tree with minimum height for a given n is "balanced" in the strongest sense; in practice "balanced" usually means height O(log n), as in the height-difference rule of Section 6.4
 
 **The Handshaking Lemma:**
 In any tree: Σ degree(v) = 2(n-1)
 This follows because each of the n-1 edges contributes 2 to the degree sum.
+
+**Counting Facts for Binary Trees:**
+Using height h in edges (so a single node has height 0):
+- Level d holds at most 2^d nodes, so a binary tree of height h has at most 2^(h+1) − 1 nodes. A perfect tree meets this bound exactly.
+- Turning that around, a binary tree with n nodes has height at least ⌈log₂(n + 1)⌉ − 1. This is the floor under every balanced tree in Chapters 7 and 8.
+- In a full binary tree (every node has 0 or 2 children), leaves = internal nodes + 1. Each internal node contributes 2 edges, so 2i = n − 1 = (i + L) − 1, which gives L = i + 1. A full tree with L leaves therefore has 2L − 1 nodes.
+- The number of distinct binary tree shapes with n nodes is the n-th Catalan number, C(n) = (2n)! / ((n + 1)! · n!): 1, 1, 2, 5, 14, 42, ... for n = 0, 1, 2, .... Each shape is a choice of root, then a split of the remaining n − 1 nodes between the subtrees, giving C(n) = Σ C(k)·C(n − 1 − k). This counts the possible BST shapes for n distinct keys, and C(n) grows as about 4^n / n^1.5.
 
 ## 6.4 Binary Trees
 
@@ -78,8 +85,8 @@ struct TreeNode {
        ○
       / \
      ○   ○
-    /\  /\
-   ○ ○ ○  ○
+    /\  /
+   ○ ○ ○
 ```
 
 **Perfect Binary Tree:** All internal nodes have 2 children; all leaves at same level:
@@ -91,7 +98,7 @@ struct TreeNode {
    ○ ○ ○ ○
 ```
 
-**Balanced Binary Tree:** Height of left and right subtrees differs by at most 1:
+**Balanced Binary Tree:** At every node, the heights of the left and right subtrees differ by at most 1:
 ```
        ○                    ○
       / \                  / \
@@ -177,7 +184,7 @@ def inorder(node):
     inorder(node.right)   # Right subtree
 ```
 
-Use cases: BST in sorted order, infix expression evaluation
+Use cases: BST in sorted order, printing an expression tree in infix form (with parentheses added); evaluating the tree is postorder
 
 ### Postorder (Left, Right, Root)
 
@@ -207,7 +214,7 @@ def level_order(root):
         if node.right: queue.append(node.right)
 ```
 
-Use cases: Shortest path in unweighted graph, level-by-level processing
+Use cases: Level-by-level processing, finding the shallowest node with some property (the same queue discipline gives shortest paths in unweighted graphs)
 
 ### Iterative Traversals with an Explicit Stack
 
@@ -275,7 +282,7 @@ If `top` has a right child and we did not just finish it, we are coming back fro
 
 ### Morris Traversal (Threaded Binary Tree)
 
-O(1) space traversal using existing tree structure:
+O(1) extra space traversal using existing tree structure. It temporarily rewires null right pointers into "threads" back to an ancestor and restores them before finishing, so the tree must not be read or modified by anyone else during the traversal:
 
 ```python
 def morris_inorder(root):
@@ -452,6 +459,7 @@ Used in:
 - Ray tracing
 - Collision detection
 - CAD systems
+- Approximate nearest-neighbor search over embeddings: Annoy, Spotify's library, builds a forest of random-projection trees, each a BSP tree that splits embedding space with a hyperplane at every node. A query descends each tree to a leaf region and compares only the vectors found there (see [Chapter 33: Vector Indexes](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md))
 
 ## 6.12 Historical Context
 
@@ -459,9 +467,9 @@ Trees as mathematical structures predate computers. Graph theory, including tree
 
 The binary tree became central to computer science through:
 - Syntax trees in compilers (1950s)
-- Binary search trees (1960s)
-- Balanced tree variants (1970s)
-- B-trees for databases (1970s)
+- Binary search trees (around 1960, discovered independently by Windley, by Booth and Colin, and by Hibbard, who published deletion in 1962)
+- Balanced tree variants (AVL trees 1962; symmetric binary B-trees 1972, renamed red-black trees in 1978)
+- B-trees for databases (1970)
 
 Knuth's *The Art of Computer Programming*, Volume 1 (1968), Section 2.3.1, gives inorder traversal with an explicit stack as Algorithm T. The bottom-up computation of Section 6.7 was formalized for compilers in Knuth's "Semantics of Context-Free Languages" (1968), which introduced synthesized and inherited attributes. Guy Jacobson's "Space-efficient static trees and graphs" (FOCS 1989) started the study of succinct trees that use about 2n bits for the shape.
 

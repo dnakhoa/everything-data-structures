@@ -23,7 +23,7 @@ The three levels of persistence form a strict hierarchy:
 
 Confluent persistence is genuinely harder than the other two. When versions can merge, a node can be reachable by exponentially many paths, and the naive analysis of sharing breaks down.
 
-**Immutability is the enabling property.** Sharing is only safe if shared nodes are never modified in place. Otherwise a change made through the new version would be visible through the old one, which is exactly what persistence is supposed to prevent. This is why persistent structures and functional programming arrived together.
+**Immutability is the enabling property of path copying**, the technique most implementations use. Sharing is only safe if shared nodes are never modified in place. Otherwise a change made through the new version would be visible through the old one, which is exactly what persistence is supposed to prevent. This is why persistent structures and functional programming grew up together. (The fat nodes of Section 17.3 do mutate nodes in place, but they tag every change with a version number so old versions still read what they always read.)
 
 ## 17.2 Persistent BSTs
 
@@ -80,6 +80,8 @@ There is no mutation anywhere in that function (it only ever constructs new node
 | Insert (unbalanced worst case) | O(n) | O(n) |
 
 Balance matters more here than in the ephemeral case, because an unbalanced tree costs you both time *and* permanent space on every update. Red-black trees and AVL trees both path-copy cleanly; the rotations simply produce a few more copied nodes.
+
+Path copying applies to any tree, and the [segment tree](../volume-4/ch23-advanced-competitive-programming-data-structures.md) is a favourite target. A point update touches O(log n) nodes, so it creates O(log n) new ones, and keeping every root gives every historical version for O(n + q log n) total space after q updates. The classic application: insert the elements of an array one at a time in index order into a segment tree over their sorted values, keeping each root. The version after position r minus the version after position l − 1 describes exactly the subarray [l, r], so "k-th smallest value in a range" is a single O(log n) walk down two trees at once.
 
 Path copying is not the only technique. Section 17.3 covers the two alternatives, fat nodes and node copying, which avoid copying the path at all.
 
@@ -572,10 +574,11 @@ Each of those bullets deserves unpacking, because they are the practical reasons
 **Where persistence earns its cost:**
 
 - **Version control.** Git is a persistent data structure, which is exactly why committing a one-line change to the Linux kernel does not copy the kernel (details below).
-- **Databases.** MVCC (multi-version concurrency control) in PostgreSQL is partial persistence: readers see a consistent snapshot at their transaction's start while writers proceed, without either blocking the other (details below). CouchDB and Datomic go further and keep every version permanently.
+- **Databases.** MVCC (multi-version concurrency control) in PostgreSQL is partial persistence: readers see a consistent snapshot at their transaction's start while writers proceed, without either blocking the other (details below). Datomic and XTDB go further and keep every version permanently.
 - **Filesystems.** ZFS and Btrfs are copy-on-write; a snapshot is just a retained old root, which is why it is instant and initially free.
-- **UI frameworks.** React's rendering model assumes immutable props, so change detection is a reference comparison rather than a deep traversal.
+- **UI frameworks.** React's memoization (`React.memo`, hook dependency arrays) compares values by reference rather than by deep traversal, which is only correct if state is updated immutably. Persistent structures make that cheap.
 - **Debugging.** Time-travel debuggers replay old versions directly, because they still exist.
+- **LLM inference.** When a model server samples several completions of one prompt, or runs beam search, the branches share the KV-cache blocks of their common prefix. vLLM's PagedAttention keeps a reference count per block and copies a block only when a branch writes into a shared one: path copying applied to GPU memory. See [Chapter 37](../volume-6/ch37-inside-the-model-server.md).
 
 **The cost side**, stated plainly: 2–4× slower on write-heavy single-threaded workloads, higher memory use and allocation churn, and worse cache locality than a flat array. The wide-trie designs mitigate that last one but do not eliminate it. Persistence is the right default in concurrent and versioned settings, and the wrong one in a tight numerical loop.
 
@@ -910,3 +913,5 @@ At t = 400 the running seconds are 95, 335, 520: the first to exceed 400 is "Sta
 - [Chapter 7: Binary Search Trees](../volume-1/ch07-binary-search-trees.md). The BST being made persistent here
 - [Chapter 5: Stacks and Queues](../volume-1/ch05-stacks-and-queues-ordered-access-patterns.md). The two-stack queue whose amortized bound Section 17.5 rebuilds to survive persistence
 - [Chapter 31: Real-World Case Studies](../volume-5/ch31-real-world-case-studies.md). MVCC in Spanner and the versioned table log of Delta Lake
+- [Chapter 23: Advanced Competitive Programming Data Structures](../volume-4/ch23-advanced-competitive-programming-data-structures.md). The segment tree that Section 17.2 makes persistent
+- [Chapter 37: Inside the Model Server](../volume-6/ch37-inside-the-model-server.md). Copy-on-write KV-cache blocks shared between sampled branches

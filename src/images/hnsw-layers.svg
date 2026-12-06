@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 340" role="img" aria-label="HNSW layers and a greedy search path descending from the entry point to the nearest neighbor of a query" style="max-width:100%;height:auto;color:inherit">
+  <style>
+    .hnsw-layers-band { fill: currentColor; fill-opacity: .04; stroke: currentColor; stroke-opacity: .25; stroke-width: 1; }
+    .hnsw-layers-n    { fill: none; stroke: currentColor; stroke-width: 1.6; }
+    .hnsw-layers-on   { fill: #3b82f6; fill-opacity: .25; stroke: #3b82f6; stroke-width: 2; }
+    .hnsw-layers-e    { stroke: currentColor; stroke-width: 1.4; opacity: .5; }
+    .hnsw-layers-v    { stroke: currentColor; stroke-width: 1; opacity: .3; stroke-dasharray: 3 4; }
+    .hnsw-layers-path { stroke: #ef4444; stroke-width: 2.4; fill: none; }
+    .hnsw-layers-q    { stroke: #ef4444; stroke-width: 2.4; }
+    .hnsw-layers-k    { fill: currentColor; font: 600 12px ui-monospace, monospace; text-anchor: middle; }
+    .hnsw-layers-lv   { fill: currentColor; font: 11px system-ui, sans-serif; opacity: .6; }
+    .hnsw-layers-cap  { fill: currentColor; font: 600 13px system-ui, sans-serif; }
+    .hnsw-layers-note { fill: currentColor; font: 11px system-ui, sans-serif; opacity: .72; }
+  </style>
+  <text class="hnsw-layers-cap" x="16" y="24">Searching for the nearest neighbor of q</text>
+  <!-- layer bands -->
+  <rect class="hnsw-layers-band" x="44" y="52"  width="612" height="56" rx="6"/>
+  <rect class="hnsw-layers-band" x="44" y="132" width="612" height="56" rx="6"/>
+  <rect class="hnsw-layers-band" x="44" y="212" width="612" height="56" rx="6"/>
+  <text class="hnsw-layers-lv" x="16" y="84">L2</text>
+  <text class="hnsw-layers-lv" x="16" y="164">L1</text>
+  <text class="hnsw-layers-lv" x="16" y="244">L0</text>
+  <!-- vertical links: the same node appearing on several layers -->
+  <line class="hnsw-layers-v" x1="90"  y1="72"  x2="90"  y2="232"/>
+  <line class="hnsw-layers-v" x1="370" y1="84"  x2="370" y2="244"/>
+  <line class="hnsw-layers-v" x1="170" y1="148" x2="170" y2="228"/>
+  <line class="hnsw-layers-v" x1="290" y1="172" x2="290" y2="252"/>
+  <line class="hnsw-layers-v" x1="490" y1="154" x2="490" y2="234"/>
+  <line class="hnsw-layers-v" x1="570" y1="150" x2="570" y2="230"/>
+  <!-- L2 edges -->
+  <line class="hnsw-layers-e" x1="90" y1="72" x2="370" y2="84"/>
+  <!-- L1 edges -->
+  <line class="hnsw-layers-e" x1="90"  y1="152" x2="170" y2="148"/>
+  <line class="hnsw-layers-e" x1="170" y1="148" x2="290" y2="172"/>
+  <line class="hnsw-layers-e" x1="290" y1="172" x2="370" y2="164"/>
+  <line class="hnsw-layers-e" x1="370" y1="164" x2="490" y2="154"/>
+  <line class="hnsw-layers-e" x1="490" y1="154" x2="570" y2="150"/>
+  <line class="hnsw-layers-e" x1="170" y1="148" x2="370" y2="164"/>
+  <!-- L0 edges -->
+  <line class="hnsw-layers-e" x1="90"  y1="232" x2="130" y2="250"/>
+  <line class="hnsw-layers-e" x1="130" y1="250" x2="170" y2="228"/>
+  <line class="hnsw-layers-e" x1="170" y1="228" x2="210" y2="246"/>
+  <line class="hnsw-layers-e" x1="210" y1="246" x2="250" y2="236"/>
+  <line class="hnsw-layers-e" x1="250" y1="236" x2="290" y2="252"/>
+  <line class="hnsw-layers-e" x1="290" y1="252" x2="330" y2="230"/>
+  <line class="hnsw-layers-e" x1="330" y1="230" x2="370" y2="244"/>
+  <line class="hnsw-layers-e" x1="370" y1="244" x2="410" y2="226"/>
+  <line class="hnsw-layers-e" x1="410" y1="226" x2="450" y2="250"/>
+  <line class="hnsw-layers-e" x1="450" y1="250" x2="490" y2="234"/>
+  <line class="hnsw-layers-e" x1="490" y1="234" x2="530" y2="252"/>
+  <line class="hnsw-layers-e" x1="530" y1="252" x2="570" y2="230"/>
+  <line class="hnsw-layers-e" x1="570" y1="230" x2="610" y2="246"/>
+  <line class="hnsw-layers-e" x1="130" y1="250" x2="210" y2="246"/>
+  <line class="hnsw-layers-e" x1="250" y1="236" x2="330" y2="230"/>
+  <line class="hnsw-layers-e" x1="330" y1="230" x2="410" y2="226"/>
+  <line class="hnsw-layers-e" x1="410" y1="226" x2="490" y2="234"/>
+  <line class="hnsw-layers-e" x1="450" y1="250" x2="530" y2="252"/>
+  <!-- search path: A(L2) -> H(L2), drop to L1, H -> K, drop to L0, K -> J -->
+  <path class="hnsw-layers-path" d="M90,72 L370,84"/>
+  <path class="hnsw-layers-path" d="M370,90 L370,158"/>
+  <path class="hnsw-layers-path" d="M370,164 L490,154"/>
+  <path class="hnsw-layers-path" d="M490,160 L490,228"/>
+  <path class="hnsw-layers-path" d="M490,234 L450,250"/>
+  <!-- L2 nodes -->
+  <circle class="hnsw-layers-on" cx="90"  cy="72" r="7"/>
+  <circle class="hnsw-layers-on" cx="370" cy="84" r="7"/>
+  <!-- L1 nodes -->
+  <circle class="hnsw-layers-n"  cx="90"  cy="152" r="7"/>
+  <circle class="hnsw-layers-n"  cx="170" cy="148" r="7"/>
+  <circle class="hnsw-layers-n"  cx="290" cy="172" r="7"/>
+  <circle class="hnsw-layers-on" cx="370" cy="164" r="7"/>
+  <circle class="hnsw-layers-on" cx="490" cy="154" r="7"/>
+  <circle class="hnsw-layers-n"  cx="570" cy="150" r="7"/>
+  <!-- L0 nodes -->
+  <circle class="hnsw-layers-n"  cx="90"  cy="232" r="7"/>
+  <circle class="hnsw-layers-n"  cx="130" cy="250" r="7"/>
+  <circle class="hnsw-layers-n"  cx="170" cy="228" r="7"/>
+  <circle class="hnsw-layers-n"  cx="210" cy="246" r="7"/>
+  <circle class="hnsw-layers-n"  cx="250" cy="236" r="7"/>
+  <circle class="hnsw-layers-n"  cx="290" cy="252" r="7"/>
+  <circle class="hnsw-layers-n"  cx="330" cy="230" r="7"/>
+  <circle class="hnsw-layers-n"  cx="370" cy="244" r="7"/>
+  <circle class="hnsw-layers-n"  cx="410" cy="226" r="7"/>
+  <circle class="hnsw-layers-on" cx="450" cy="250" r="7"/>
+  <circle class="hnsw-layers-on" cx="490" cy="234" r="7"/>
+  <circle class="hnsw-layers-n"  cx="530" cy="252" r="7"/>
+  <circle class="hnsw-layers-n"  cx="570" cy="230" r="7"/>
+  <circle class="hnsw-layers-n"  cx="610" cy="246" r="7"/>
+  <!-- query point -->
+  <line class="hnsw-layers-q" x1="461" y1="255" x2="471" y2="265"/>
+  <line class="hnsw-layers-q" x1="471" y1="255" x2="461" y2="265"/>
+  <text class="hnsw-layers-k" x="482" y="268">q</text>
+  <text class="hnsw-layers-k" x="90"  y="46">entry point</text>
+  <text class="hnsw-layers-k" x="450" y="284">result</text>
+  <text class="hnsw-layers-note" x="16" y="308">A node reaches layer l with probability about 1/M^l, so upper layers are sparse and their edges are long. Each layer's greedy</text>
+  <text class="hnsw-layers-note" x="16" y="326">walk stops at a local minimum and hands it down as the next layer's entry point: a skip list whose links are nearest neighbors.</text>
+</svg>

@@ -2,7 +2,7 @@
 
 Strings break the assumptions the rest of this book runs on. A comparison is no longer O(1). Comparing two strings costs up to their length. And the queries people actually want are different in kind: not "is this key present" but "which keys start with this", "where does this pattern occur", "what is the longest repeated section". Hash tables answer none of those, because hashing destroys exactly the structure the questions are about.
 
-The structures here exploit the one property strings have that opaque keys don't: **shared prefixes**. The first half of the chapter is about ways of storing a set of strings so that common prefixes are stored once. The rest covers the other side of string work: finding one pattern in a text that streams past (Section 13.5), many patterns at once (Section 13.6), and holding a string that is being edited (Section 13.7).
+The structures here exploit the one property strings have that opaque keys don't: **shared prefixes**. The first half of the chapter is about ways of storing a set of strings so that common prefixes are stored once. The rest covers the other side of string work: finding one pattern in a text that streams past (Section 13.5), many patterns at once (Section 13.6), holding a string that is being edited (Section 13.7), and finding strings that are close to a query rather than equal to it (Section 13.8).
 
 ## 13.1 Tries (Prefix Trees)
 
@@ -87,9 +87,11 @@ class Trie:
 | Sorted iteration | O(total chars) | Impossible | O(n) |
 | Worst-case lookup | O(L) guaranteed | O(nL) | O(L log n) |
 
-Note the BST column: string comparison is O(L), so a BST of strings is O(L log n), not O(log n). A detail that reference tables routinely get wrong.
+Note the BST column: string comparison is O(L), so a BST of strings is O(L log n), not O(log n), a detail that reference tables routinely get wrong. (Sorted iteration from a trie also needs children kept in order; the dictionary-per-node code above yields words in insertion order.)
 
-**Space is the problem.** A node with a 256-entry array per character costs 2KB per node before storing anything. For a dictionary of English words that is wildly wasteful, since most nodes have one or two children. The mitigations, in increasing order of sophistication: a hash map per node (what the code above does. Flexible, one indirection), a sorted array of children (compact, binary search), a 256-bit bitmap plus a packed child array (succinct, the approach in [Chapter 24](../volume-4/ch24-research-grade-data-structures.md)), or compressing the paths outright, which is the next section.
+**Space is the problem.** A node with a 256-entry array per character costs 2KB per node before storing anything. For a dictionary of English words that is wildly wasteful, since most nodes have one or two children. The mitigations, in increasing order of sophistication: a hash map per node (what the code above does: flexible, one indirection), a sorted array of children (compact, binary search), a 256-bit bitmap plus a packed child array (succinct, the approach in [Chapter 24](../volume-4/ch24-research-grade-data-structures.md)), or compressing the paths outright, which is the next section. A fifth option, the **double-array trie**, packs every node's transitions into two flat integer arrays so that following an edge is two array reads; it is compact, fast, and static-friendly.
+
+That last structure is inside most large language model tokenizers. A tokenizer must repeatedly find the longest vocabulary entry that matches at the current position of the text, which is a trie walk. SentencePiece stores its vocabulary in a double-array trie, and WordPiece-style tokenizers perform greedy longest-match-first lookups against a trie of word pieces. See [Chapter 37](../volume-6/ch37-inside-the-model-server.md).
 
 ## 13.2 Radix Trees (Compressed Tries)
 
@@ -112,11 +114,13 @@ root
 The chain c→a became one edge "ca".
 ```
 
-The guarantee this buys: **every internal node either ends a word or has at least two children**, so a radix tree over n strings has at most n−1 branching nodes regardless of how long the strings are. Space becomes proportional to the number of strings, not the number of characters. For sparse key sets (long keys with little overlap, like URLs or file paths) the saving is enormous.
+The guarantee this buys: **every internal node either ends a word or has at least two children**, so a radix tree over n strings has at most n−1 branching nodes regardless of how long the strings are. The *node count* becomes proportional to the number of strings, not the number of characters. (The edge labels still hold characters, unless they are stored as offsets into the original keys, which is why reference tables list radix-tree space as O(N) in total characters.) For sparse key sets (long keys with little overlap, like URLs or file paths) the saving is enormous.
 
 **PATRICIA tries** take it further by storing, at each node, only the *bit position* that distinguishes the subtrees, skipping the intervening bits entirely. A lookup descends on those bit tests alone and performs exactly one full key comparison at the end. This makes them ideal for fixed-width binary keys, which is why they index IP routing tables. An IP lookup is a longest-prefix match over 32 or 128 bits, and the Linux kernel's routing table (`fib_trie`) is a PATRICIA variant.
 
 **Adaptive Radix Trees (ART)** are the modern refinement: node size adapts to the number of children (4, 16, 48, or 256 slots), so sparse and dense regions each get an appropriate layout. ART is competitive with hash tables on lookups while preserving ordering, and is used in HyPer, DuckDB, and several key-value stores.
+
+**Radix trees in LLM serving.** A model server that has already computed the attention keys and values (the KV cache) for a prompt can reuse them for any later request that begins with the same tokens: a shared system prompt, a few-shot preamble, the earlier turns of a conversation. SGLang's RadixAttention stores cached KV blocks in a radix tree keyed by token sequences, so finding the longest cached prefix of a new request is exactly a radix-tree descent, and evicting the least recently used leaves frees memory without breaking shared prefixes. See [Chapter 37](../volume-6/ch37-inside-the-model-server.md).
 
 ## 13.3 Suffix Trees
 
@@ -201,6 +205,8 @@ Kasai's algorithm computes the LCP array in O(n) once the suffix array is known.
 **Searching** with a plain suffix array is O(m log n): binary search, comparing up to m characters at each of log n steps. With the LCP array and a little extra bookkeeping this drops to O(m + log n).
 
 Suffix arrays are the practical default. The [FM-index](../volume-4/ch24-research-grade-data-structures.md) goes one step further, compressing the suffix array to the text's own entropy while keeping it searchable, which is how BWA and Bowtie fit a human genome index in a few gigabytes.
+
+Suffix arrays have also become a tool for studying LLM training data. Lee and colleagues (2022) built a suffix array over a pretraining corpus to find every repeated substring of 50 or more tokens, removed the duplicates, and showed the resulting models memorize less and train more efficiently. The infini-gram project (Liu and colleagues, 2024) indexes trillions of tokens with suffix arrays to answer n-gram counts of unbounded length in milliseconds, which makes it practical to check whether a model's output appears verbatim in its training data.
 
 ## 13.5 Single-Pattern Matching: Prefix Function, Z-Array, Rolling Hash
 
@@ -388,6 +394,8 @@ There are two ways to use the hash:
 | Reads the text as a stream | Yes | Not as written | Yes |
 | Generalizes to | Many patterns (Aho–Corasick) | Matching with one mismatch | O(1) substring equality, many equal-length patterns, 2D |
 
+**Boyer–Moore** (1977) completes the classic set from the other direction. It compares the pattern right to left and uses the mismatched text character to skip ahead, often by the full pattern length, so on typical text it inspects only a fraction of the characters. It is the usual choice for a single fixed string, and GNU `grep` uses it for that case.
+
 ## 13.6 Aho–Corasick: Searching for Many Patterns at Once
 
 Everything so far searches for one pattern. The common real problem is the opposite: given ten thousand patterns (a spam word list, a malware signature set, a set of banned URLs) find every occurrence of any of them in one pass over the text.
@@ -414,7 +422,7 @@ because "he" is the longest suffix of "she" that is also a prefix
 of a pattern. So on matching "she" you also report "he" for free.
 ```
 
-When a character doesn't match, follow the failure link instead of restarting. The automaton never re-reads a character of the text, which is where the linear bound comes from. This is the algorithm behind `grep -F`, most intrusion detection systems, and content filters.
+When a character doesn't match, follow the failure link instead of restarting. The automaton never re-reads a character of the text, which is where the linear bound comes from. This is the algorithm behind multi-pattern `grep -F`, most intrusion detection systems, and content filters. It also turned up in tokenization: Google's Fast WordPiece tokenizer (Song and colleagues, 2021) adds Aho–Corasick-style failure links to the vocabulary trie so that longest-match-first tokenization runs in time linear in the input, instead of backtracking after every failed match.
 
 ## 13.7 Text Editor Buffers: Gap Buffer, Rope, Piece Table
 
@@ -642,7 +650,61 @@ n is the document length and k the number of pieces.
 
 For one person typing into a file of a few megabytes, all three are instantaneous and the gap buffer is the simplest. The differences appear with large files (load time and memory favour the piece table), with edits scattered across the document (the gap buffer loses), and with concurrency (a persistent rope or piece tree lets other threads read snapshots without locking out the user).
 
-## 13.8 Choosing a String Structure
+## 13.8 Approximate Matching: Edit Distance and BK-Trees
+
+Everything above finds exact matches. Spell checkers, fuzzy search boxes, and record deduplication need "close enough", and the standard measure is **Levenshtein edit distance**: the fewest single-character insertions, deletions, and substitutions that turn one string into the other. It is a classic dynamic program over an (n+1)×(m+1) grid, O(nm) time, and only two rows need to be kept.
+
+Comparing a query against every word in a dictionary is O(dictionary size) distance computations. A **BK-tree** (Burkhard and Keller, 1973) cuts that down using the fact that edit distance is a metric and obeys the triangle inequality. Each node holds a word; each child edge is labelled with the distance between parent and child. To find all words within distance t of a query q at a node whose word is at distance d from q, only children with edge labels between d − t and d + t can possibly qualify.
+
+```python
+def levenshtein(a, b):
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1,                 # delete
+                           cur[j - 1] + 1,              # insert
+                           prev[j - 1] + (ca != cb)))   # substitute
+        prev = cur
+    return prev[-1]
+
+class BKTree:
+    def __init__(self, dist=levenshtein):
+        self.dist = dist
+        self.root = None                    # node: (word, {distance: child})
+
+    def add(self, word):
+        if self.root is None:
+            self.root = (word, {})
+            return
+        node = self.root
+        while True:
+            d = self.dist(word, node[0])
+            if d == 0:
+                return                      # already present
+            if d not in node[1]:
+                node[1][d] = (word, {})
+                return
+            node = node[1][d]
+
+    def search(self, word, tol):
+        """Every stored word within edit distance tol, nearest first."""
+        found = []
+        stack = [self.root] if self.root is not None else []
+        while stack:
+            w, children = stack.pop()
+            d = self.dist(word, w)
+            if d <= tol:
+                found.append((d, w))
+            for k, child in children.items():
+                if d - tol <= k <= d + tol:     # triangle inequality prunes the rest
+                    stack.append(child)
+        return sorted(found)
+```
+
+For small tolerances (1 or 2 edits) a BK-tree typically examines a small fraction of the dictionary. Search engines go further: Lucene answers fuzzy queries by building a *Levenshtein automaton* that accepts exactly the strings within distance k of the query, and intersecting it with the term dictionary's finite-state transducer, so the dictionary is never scanned.
+
+## 13.9 Choosing a String Structure
 
 | Need | Use | Why |
 |------|-----|-----|
@@ -655,23 +717,24 @@ For one person typing into a file of a few megabytes, all three are instantaneou
 | One pattern, one pass, no preprocessing of text | KMP or Boyer–Moore | O(n + m), no index to build |
 | Many substring-equality checks on one string | Rolling hash with prefix hashes | O(1) per comparison after O(n) setup, random base |
 | A string being edited (an editor buffer) | Gap buffer, rope, or piece table | Section 13.7: by locality of edits, file size, and need for snapshots |
+| Fuzzy lookup within k edits | BK-tree or Levenshtein automaton | Section 13.8: triangle-inequality pruning |
 | Exact set membership only, no prefix queries | Hash set | Simpler and faster when you don't need order |
 
 The decisive question is **which side you preprocess**. Index the text (suffix array, FM-index) when the text is fixed and queries are many: a genome, a codebase, a document corpus. Index the pattern (KMP, Aho–Corasick) when the text streams past once and the patterns are fixed: a log pipeline, a packet filter.
 
-## 13.9 Applications
+## 13.10 Applications
 
 **Autocomplete**: Trie prefix matching
-**Spell checking**: Dictionary lookup
+**Spell checking**: Dictionary lookup plus edit-distance search
 **IP routing**: Longest prefix match
 **DNA sequencing**: Pattern matching
 **Search engines**: Inverted indexes
 
-In shipped systems: Elasticsearch and Lucene store their term dictionaries as finite-state transducers, a compressed-trie variant that shares suffixes as well as prefixes; the Linux kernel routes packets through `fib_trie`, a PATRICIA variant; BWA and Bowtie align sequencing reads against an FM-index of the reference genome; `grep -F` and Snort use Aho–Corasick; Redis implements its stream IDs and cluster key routing over radix trees; and DuckDB and HyPer index with ART. Editors split three ways: Emacs keeps text in a gap buffer, VS Code in a piece tree, and Zed, xi-editor and Helix in ropes; rsync and content-defined chunking in backup tools rest on rolling hashes.
+In shipped systems: Elasticsearch and Lucene store their term dictionaries as finite-state transducers, a compressed-trie variant that shares suffixes as well as prefixes; the Linux kernel routes packets through `fib_trie`, a PATRICIA variant; BWA and Bowtie align sequencing reads against an FM-index of the reference genome; `grep -F` and Snort use Aho–Corasick; Redis implements Streams (and, before version 7.0, the cluster's slot-to-keys index) on its `rax` radix tree; and DuckDB and HyPer index with ART. Editors split three ways: Emacs keeps text in a gap buffer, VS Code in a piece tree, and Zed, xi-editor and Helix in ropes; rsync and content-defined chunking in backup tools rest on rolling hashes.
 
-## 13.10 Historical Context
+## 13.11 Historical Context
 
-Tries were described by Axel Thue in 1912 in a paper on repetition-free strings, long before computers existed to store them. René de la Briandais rediscovered them for file searching in 1959, and Edward Fredkin named them in 1960. From *retrieval*, which is why the original pronunciation is "tree" and why nobody agrees about it.
+Tries were described by Axel Thue in 1912 in a paper on repetition-free strings, long before computers existed to store them. René de la Briandais rediscovered them for file searching in 1959, and Edward Fredkin named them in 1960, from *retrieval*, which is why the original pronunciation is "tree" and why nobody agrees about it.
 
 Donald Morrison published PATRICIA in 1968 ("Practical Algorithm To Retrieve Information Coded In Alphanumeric"), one of the better backronyms in computing.
 
@@ -1098,3 +1161,4 @@ assert len(pt.pieces) == 43
 
 - [Chapter 24: Research-Grade Data Structures](../volume-4/ch24-research-grade-data-structures.md). The compressed, succinct versions of these indexes
 - [Chapter 23: Advanced Competitive Programming Data Structures](../volume-4/ch23-advanced-competitive-programming-data-structures.md). Suffix automata and palindromic trees for contests
+- [Chapter 37: Inside the Model Server](../volume-6/ch37-inside-the-model-server.md). Tokenizer tries and the radix tree behind prefix caching

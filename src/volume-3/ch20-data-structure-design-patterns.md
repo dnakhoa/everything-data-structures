@@ -20,7 +20,7 @@ class SynchronizedDict(dict):
 
 A decorator wraps a structure in another object with the same interface, adding behavior on the way through. Synchronization, logging, validation, caching, access counting, and copy-on-write are all naturally decorators. Each is a concern orthogonal to *how the data is stored*, so each belongs outside the storage.
 
-The example above illustrates the pattern and also a trap worth naming, because it is the single most common way this pattern is misapplied. **Subclassing a built-in collection does not reliably intercept its operations.** `dict.update()`, `dict.get()`, and `dict.setdefault()` are implemented in C and do not route through `__getitem__`, so the lock above simply does not apply to them. The structure looks synchronized and is not.
+The example above illustrates the pattern and also a trap worth naming, because it is the single most common way this pattern is misapplied. **Subclassing a built-in collection does not reliably intercept its operations.** `dict.update()`, `dict.get()`, and `dict.setdefault()` are implemented in C and do not route through `__getitem__` or `__setitem__`, so the lock above simply does not apply to them. The structure looks synchronized and is not.
 
 Composition rather than inheritance fixes it, by making the delegation explicit:
 
@@ -45,7 +45,7 @@ class SynchronizedDict:
             return self._data.get(key, default)
 ```
 
-Worth being honest about what this buys: per-operation locking makes each operation atomic, but **sequences of operations still race**. `if k in d: d[k] += 1` acquires the lock twice and another thread can interleave between them. This is why Java deprecated `Hashtable` in favor of `ConcurrentHashMap`'s compound operations like `computeIfAbsent`, and why a synchronized wrapper is usually the wrong concurrency answer: see [Chapter 18](ch18-concurrent-data-structures.md).
+Worth being honest about what this buys: per-operation locking makes each operation atomic, but **sequences of operations still race**. `if k in d: d[k] += 1` takes the lock separately for the test, the read, and the write, and another thread can interleave between any of them. This is why Java's documentation steers you from the legacy, fully synchronized `Hashtable` to `ConcurrentHashMap` and its atomic compound operations like `computeIfAbsent`, and why a synchronized wrapper is usually the wrong concurrency answer: see [Chapter 18](ch18-concurrent-data-structures.md).
 
 Real uses: Java's `Collections.unmodifiableList()` and `synchronizedMap()`; Python's `types.MappingProxyType`; the copy-on-write wrappers in persistent collection libraries.
 
@@ -71,6 +71,8 @@ class Composite(Component):
 The composite pattern makes a leaf and a container of leaves interchangeable, so client code can treat "one thing" and "a tree of things" identically. Filesystems are the standard illustration. A directory's size is the sum of its children's sizes, and a file's size is its own, but the caller asks the same question of both:
 
 ```python
+from abc import ABC, abstractmethod
+
 class Node(ABC):
     @abstractmethod
     def size(self) -> int: ...
@@ -127,6 +129,8 @@ The example above is a pre-order traversal made iterative: note the right child 
 In Python, generators express the same thing far more directly, and the in-order version is worth having since it is the traversal that yields a BST's keys in sorted order:
 
 ```python
+import itertools
+
 def in_order(node):
     """Lazy in-order traversal. O(1) amortized per element, O(h) space."""
     stack, current = [], node
@@ -142,7 +146,7 @@ def in_order(node):
 first_five = list(itertools.islice(in_order(root), 5))
 ```
 
-**Iterator invalidation** is the classic hazard: mutating a structure while iterating it. Removing from a Python list during a `for` loop skips elements; a C++ `vector` reallocation leaves every outstanding iterator dangling; Java throws `ConcurrentModificationException` from a modification counter checked on each `next()`. The three responses (undefined behavior, fail-fast, and snapshot semantics (`CopyOnWriteArrayList`))represent a real design choice, and fail-fast is usually the right one because it converts a silent wrong answer into a loud crash.
+**Iterator invalidation** is the classic hazard: mutating a structure while iterating it. Removing from a Python list during a `for` loop skips elements, and appending to it can loop forever; a C++ `vector` reallocation leaves every outstanding iterator dangling; Java throws `ConcurrentModificationException` from a modification counter checked on each `next()`. The three responses (undefined behavior, fail-fast, and snapshot semantics as in `CopyOnWriteArrayList`) represent a real design choice, and fail-fast is usually the right one because it converts a silent wrong answer into a loud crash.
 
 ## 20.4 Builder Pattern
 
@@ -178,7 +182,7 @@ The same asymmetry recurs throughout:
 
 | Structure | Incremental | Bulk-loaded |
 |-----------|------------|-------------|
-| BST | O(n log n), possibly unbalanced | O(n) from sorted input, perfectly balanced |
+| BST | O(n log n) expected on random order, O(n²) on sorted input | O(n) from sorted input, perfectly balanced |
 | Binary heap | O(n log n) sift-ups | O(n) Floyd heapify |
 | B-tree | O(n log n), ~70% node occupancy | O(n) sorted bulk load, ~100% occupancy |
 | Hash table | O(n) with resizes along the way | O(n), pre-sized, no rehashing |
@@ -210,11 +214,55 @@ class MaxHeap:
 
 Also: a deque adapted to a stack or a queue, and a `Set` adapted from a `Map` with dummy values, which is literally how Java's `HashSet` is implemented.
 
-**Flyweight** shares immutable state between many objects. String interning is the ubiquitous case: Java and Python both intern short strings so that a million occurrences of `"active"` cost one allocation. Tries share prefixes for the same reason, and the shared subtrees of persistent structures in [Chapter 17](ch17-persistent-data-structures.md) are flyweights created automatically by immutability.
+**Flyweight** shares immutable state between many objects. String interning is the ubiquitous case. Java interns string literals and Python interns identifier-like constants automatically; strings built at runtime, such as values parsed from input, are interned only on request (`String.intern()`, `sys.intern()`), and that request is how a million occurrences of `"active"` come to cost one allocation. Tries share prefixes for the same reason, and the shared subtrees of persistent structures in [Chapter 17](ch17-persistent-data-structures.md) are flyweights created automatically by immutability. LLM servers apply the same idea to the KV cache: vLLM lets sequences that share a prompt prefix (parallel samples, beam search) point at the same cache blocks, keeps a reference count per block, and copies a block only when one sequence writes to it. [Chapter 37](../volume-6/ch37-inside-the-model-server.md) covers the details.
 
 **Policy / strategy** parameterizes a structure by a decision rather than baking it in. A comparator is the everyday example; so is a hash function, an eviction policy, or an allocator. C++'s `std::map<K, V, Compare, Allocator>` makes all of them template parameters, which is why the same container serves ascending order, descending order, and arena allocation with no runtime cost.
 
-## 20.6 Choosing a Pattern
+## 20.6 Patterns Particular to Data Structures
+
+Four patterns appear in no general catalog, yet they recur across nearly every serious implementation.
+
+**Sentinels** replace boundary cases with a real object. A circular doubly linked list with one dummy node has no empty-list case and no head or tail case: every insert and remove is the same four pointer writes. CLRS gives red-black trees a single shared `NIL` leaf for the same reason, and the Michael-Scott queue in [Chapter 18](ch18-concurrent-data-structures.md) keeps a permanent dummy node so that `head` and `tail` are never null and the empty queue needs no special handling.
+
+**Intrusive containers** put the links inside the element instead of allocating a node around it. The Linux kernel's `struct list_head` and Boost.Intrusive work this way. There is no per-node allocation, removal is O(1) given only the object, and one object can sit in several lists at once (an LRU list and a hash chain, say). The price is that the element's type must know which containers it can join, and the programmer, not the container, owns its lifetime.
+
+**Arena allocation with index handles** stores every node in one array and links them by integer index rather than pointer. Nodes stay contiguous, the structure serializes by copying the array, and in Rust it sidesteps borrow-checker fights over graphs and doubly linked lists. Pairing each index with a generation counter catches stale handles, which is the tagged-pointer ABA defense from Chapter 18 in another form:
+
+```python
+class Arena:
+    """Slots are reused; a handle is (index, generation)."""
+    def __init__(self):
+        self.values, self.gens, self.free = [], [], []
+
+    def alloc(self, value):
+        if self.free:
+            i = self.free.pop()
+            self.values[i] = value
+        else:
+            i = len(self.values)
+            self.values.append(value)
+            self.gens.append(0)
+        return (i, self.gens[i])
+
+    def release(self, handle):
+        i, gen = handle
+        if self.gens[i] == gen:
+            self.gens[i] += 1        # every outstanding copy is now stale
+            self.values[i] = None
+            self.free.append(i)
+
+    def get(self, handle):
+        i, gen = handle
+        if self.gens[i] != gen:
+            raise KeyError("stale handle")
+        return self.values[i]
+```
+
+Rust's `slotmap` crate and most entity-component systems in game engines are this structure.
+
+**Tombstones** mark an entry deleted instead of removing it, when removal would break something other entries rely on. Open addressing cannot simply empty a slot, because a later key's probe sequence may run through it. An LSM tree cannot reach into older immutable runs, so it writes a delete marker that compaction applies later. The cost is the same everywhere: tombstones accumulate, slow lookups, and must be purged by a rehash or compaction, and a workload that deletes heavily can spend most of its time on that cleanup.
+
+## 20.7 Choosing a Pattern
 
 | Need | Pattern | Watch out for |
 |------|---------|--------------|
@@ -225,6 +273,10 @@ Also: a deque adapted to a stack or a queue, and a `Set` adapted from a `Map` wi
 | Reconcile mismatched interfaces | Adapter | Thin wrappers can hide real cost |
 | Many identical immutable values | Flyweight | Only helps if genuinely immutable |
 | Vary one decision | Policy | Runtime polymorphism costs a virtual call |
+| Remove boundary special cases | Sentinel | The sentinel must never be returned as data |
+| Many memberships, no allocation | Intrusive container | Element lifetime is now your problem |
+| Pointer-free, compact linked structure | Arena with handles | Stale handles without generation counts |
+| Deletion that would break other entries | Tombstone | Accumulation; needs compaction or rehash |
 
 **The pattern that applies to all of them:** an abstraction over a data structure hides the layout but does not hide the *cost*. A `List` interface backed by a linked list and one backed by an array have identical signatures and completely different performance, and code written against the interface will silently get whichever it is handed. This is the practical reason C++ names `std::vector` and `std::list` distinctly instead of offering one `List`, and the reason Java's `List` interface has been a recurring source of accidental O(n²) loops. `get(i)` in a loop over a `LinkedList` is quadratic and looks exactly like the linear version.
 

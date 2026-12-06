@@ -1,4 +1,4 @@
-# Chapter 11: Graphs—Modeling Relationships
+# Chapter 11: Graphs: Modeling Relationships
 
 Every structure in Volume I imposes a shape on its data: a line (arrays, lists), a hierarchy (trees), a partial order (heaps). A graph imposes nothing. It records only *which things are related to which*, and that generality is why it shows up everywhere: road networks, package dependencies, social networks, the call graph of a program, the links between web pages, the routers of the internet.
 
@@ -237,7 +237,7 @@ The recursive version is shorter, but its call stack is the DFS stack. Python's 
 
 Properties:
 - Uses a stack (LIFO), explicit or the call stack
-- Time: O(V + E); Space: O(V)
+- Time: O(V + E); Space: O(V) for the recursive version, O(E) for the iterative one, since a vertex can be pushed once per incoming edge before it is popped
 - Does *not* find shortest paths. Its value is the structure it reveals, which the next section uses.
 
 To traverse a graph that is not connected, run the traversal from every vertex not yet visited. Each run discovers one **connected component**, so counting runs counts components.
@@ -370,7 +370,7 @@ dag = {
 
 Topological orders are rarely unique. Any order that respects the edges is correct, which is why two correct implementations can disagree.
 
-Applications: build systems (make, Bazel), package managers resolving install order, spreadsheet recalculation, course prerequisites, scheduling the layers of a neural network's computation graph, and instruction scheduling in compilers.
+Applications: build systems (make, Bazel), package managers resolving install order, spreadsheet recalculation, course prerequisites, scheduling the layers of a neural network's computation graph, and instruction scheduling in compilers. Automatic differentiation in PyTorch and JAX records the computation as a DAG of operations, and backpropagation visits it in reverse topological order, so every node's gradient is complete before it is passed further back.
 
 ## 11.7 Strongly Connected Components
 
@@ -465,6 +465,8 @@ Two independent optimisations make it fast:
 With both, any sequence of m operations takes O(m α(n)) time, where α is the inverse Ackermann function. α(n) ≤ 4 for any n that fits in the physical universe, so this is constant in practice, though not in theory: Fredman and Saks proved in 1989 that no union-find structure can do better. Either optimisation alone gives O(log n) amortized per operation.
 
 What union-find *cannot* do is split sets. Deleting an edge requires a different structure (or, offline, the DSU-with-rollback technique from Chapter 23).
+
+Beyond Kruskal, union-find is the standard tool for any "merge things that turn out to be the same" problem: connected components of a graph that only grows, percolation simulations, and entity resolution, where records discovered to name the same person or company are merged into one entity ([Chapter 35](../volume-6/ch35-knowledge-graphs-as-data-structures.md)).
 
 ## 11.9 Minimum Spanning Trees
 
@@ -588,6 +590,8 @@ Time: O((V + E) log V) with a binary heap; O(E + V log V) with a Fibonacci heap.
 
 **A\* search** is Dijkstra with a priority of `dist[v] + h(v)`, where h estimates the remaining distance to a single target (straight-line distance in a road map, for example). If h never overestimates the true remaining distance (straight-line distance never does), A\* still finds the shortest path, but it explores far fewer vertices because it is pulled toward the goal. It is the standard algorithm for pathfinding in games and robotics.
 
+The pattern of "pop the most promising vertex from a priority queue, then examine its neighbours" is also how HNSW, the standard vector-search index, answers queries: a greedy best-first walk over a proximity graph, ordered by distance to the query vector instead of distance from a source. See [Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md).
+
 ### Single-Source, Any Weights: Bellman-Ford
 
 Bellman-Ford drops the cleverness and relaxes *every* edge, V - 1 times:
@@ -654,7 +658,98 @@ Time: O(V³), Space: O(V²). It handles negative edges (not negative cycles), an
 | All pairs, small or dense graph | Floyd-Warshall | O(V³) |
 | All pairs, large sparse graph | V × Dijkstra (Johnson's if negative edges) | O(VE log V) |
 
-## 11.11 Applications
+## 11.11 Maximum Flow and Bipartite Matching
+
+Treat each edge as a pipe with a capacity. How much can flow from a source s to a sink t? The **Ford-Fulkerson** method answers by repeatedly finding an *augmenting path* from s to t with spare capacity and pushing as much as it allows. The key device is the **residual graph**: pushing flow along u → v adds the same amount of capacity on v → u, so a later path can cancel an earlier, poor choice. **Edmonds-Karp** (1972) always picks the augmenting path with the fewest edges, found by BFS, which bounds the running time at O(V·E²) regardless of the capacities.
+
+```python
+from collections import deque
+
+def max_flow(capacity, s, t):
+    """capacity: {u: {v: c}}. Returns the value of a maximum s-t flow."""
+    residual = {u: dict(nbrs) for u, nbrs in capacity.items()}
+    for u in capacity:                   # every edge needs a reverse residual edge
+        for v in capacity[u]:
+            residual.setdefault(v, {}).setdefault(u, 0)
+
+    flow = 0
+    while True:
+        parent = {s: None}
+        queue = deque([s])
+        while queue and t not in parent: # BFS: shortest augmenting path
+            u = queue.popleft()
+            for v, c in residual[u].items():
+                if c > 0 and v not in parent:
+                    parent[v] = u
+                    queue.append(v)
+        if t not in parent:
+            return flow                  # no augmenting path: flow is maximum
+
+        bottleneck, v = float('inf'), t
+        while parent[v] is not None:
+            bottleneck = min(bottleneck, residual[parent[v]][v])
+            v = parent[v]
+        v = t
+        while parent[v] is not None:
+            u = parent[v]
+            residual[u][v] -= bottleneck
+            residual[v][u] += bottleneck
+            v = u
+        flow += bottleneck
+```
+
+The **max-flow min-cut theorem** says the maximum flow equals the capacity of the cheapest set of edges whose removal disconnects s from t. When the loop ends, the vertices still reachable from s in the residual graph form one side of that minimum cut. Min cuts power image segmentation (pixels as vertices, foreground versus background as the cut) and network reliability analysis.
+
+**Bipartite matching** is max flow in disguise. To pair workers with jobs they can do, add a source with a capacity-1 edge to every worker, a capacity-1 edge from each worker to each job they qualify for, and a capacity-1 edge from every job to a sink. The maximum flow is the size of the largest matching, and the saturated worker-to-job edges are the pairs.
+
+```python
+def max_matching(left, right, edges):
+    """Size of a maximum matching; edges are (u, v) with u in left, v in right."""
+    S, T = ("source",), ("sink",)        # tuples cannot collide with ("L", u)
+    cap = {S: {("L", u): 1 for u in left}}
+    for u in left:
+        cap[("L", u)] = {}
+    for u, v in edges:
+        cap[("L", u)][("R", v)] = 1
+    for v in right:
+        cap[("R", v)] = {T: 1}
+    return max_flow(cap, S, T)
+```
+
+Dedicated algorithms are faster: Hopcroft-Karp finds a maximum bipartite matching in O(E√V), and the Hungarian algorithm solves the weighted version, where each pairing has a cost.
+
+## 11.12 PageRank
+
+PageRank (Brin and Page, 1998) ranks the vertices of a directed graph by importance, on the principle that a page is important if important pages link to it. Picture a random surfer who, at every step, follows a random outgoing link with probability d (the *damping factor*, conventionally 0.85) and otherwise jumps to a page chosen uniformly at random. A page's rank is the long-run fraction of time the surfer spends there.
+
+```python
+def pagerank(graph, d=0.85, iterations=50):
+    """graph: {page: [pages it links to]}. Returns {page: rank}, summing to 1."""
+    n = len(graph)
+    rank = {p: 1 / n for p in graph}
+    for _ in range(iterations):
+        new = {p: (1 - d) / n for p in graph}
+        for p, links in graph.items():
+            if links:
+                share = d * rank[p] / len(links)
+                for q in links:
+                    new[q] += share
+            else:                        # dangling page: spread its rank evenly
+                for q in graph:
+                    new[q] += d * rank[p] / n
+        rank = new
+    return rank
+```
+
+This is power iteration: each round costs O(V + E), and the ranks converge to the stationary distribution of the surfer's random walk. The random jump is what guarantees convergence, since without it the surfer could be trapped in a cluster of pages that link only to each other. The same computation, under names like "eigenvector centrality", ranks people in social networks, papers in citation graphs, and entities in knowledge graphs.
+
+## 11.13 Property Graphs and Graph Databases
+
+The graphs in this chapter carry at most a weight per edge. Production graph data is richer. A **property graph** gives every vertex and edge a type label and a set of key-value properties: a `Person` node with `name` and `born`, a `WORKS_AT` edge with `since`. Graph databases such as Neo4j store this model with *index-free adjacency*, meaning each node record points directly at its relationship records, so following an edge is a pointer hop rather than an index lookup, and query languages such as Cypher (and the ISO standard GQL, published in 2024) express traversals as patterns. The alternative model, RDF, stores everything as (subject, predicate, object) triples queried with SPARQL.
+
+These are the structures behind **knowledge graphs**, which are now a common companion to large language models. GraphRAG-style retrieval extracts entities and relationships from documents into a graph, groups them with community detection, and retrieves along edges to answer questions that need several connected facts, and some agent-memory systems store what an agent has learned as a graph of facts with timestamps. See [Chapter 35](../volume-6/ch35-knowledge-graphs-as-data-structures.md) and [Chapter 36](../volume-6/ch36-agent-memory-as-data-structures.md).
+
+## 11.14 Applications
 
 - **Maps and navigation**: road networks are sparse weighted graphs. Production routers use Dijkstra variants with heavy preprocessing (contraction hierarchies) to answer continent-scale queries in milliseconds.
 - **Internet routing**: link-state protocols (OSPF, IS-IS) run Dijkstra on each router's view of the topology; distance-vector protocols run distributed Bellman-Ford. Chapter 28 covers both.
@@ -666,7 +761,7 @@ Time: O(V³), Space: O(V²). It handles negative edges (not negative cycles), an
 - **Image processing**: pixels are vertices of a grid graph; flood fill is BFS or DFS; Kruskal-style merging underlies some image segmentation.
 - **Finance**: fraud detection on transaction graphs; arbitrage detection via negative cycles.
 
-## 11.12 Historical Context
+## 11.15 Historical Context
 
 Graph theory starts with Leonhard Euler's 1736 paper on the **Seven Bridges of Königsberg**, which proved that no walk crosses each bridge exactly once. The argument (a vertex in the middle of such a walk needs even degree) is the handshake lemma in disguise.
 
@@ -682,6 +777,8 @@ The algorithms in this chapter come mostly from the 1950s, when telephone networ
 - **SCCs**: Tarjan's algorithm, 1972; Kosaraju's (unpublished, 1978) was published independently by Micha Sharir in 1981.
 - **Union-find**: Bernard Galler and Michael Fischer, 1964. Tarjan's 1975 analysis showed the inverse-Ackermann bound.
 - **A\***: Peter Hart, Nils Nilsson and Bertram Raphael, 1968, for the Shakey robot at SRI.
+- **Maximum flow**: Lester Ford and Delbert Fulkerson introduced augmenting paths in 1956; Jack Edmonds and Richard Karp bounded them in 1972, two years after Yefim Dinitz's independent and faster method. John Hopcroft and Richard Karp's matching algorithm followed in 1973.
+- **PageRank**: Sergey Brin and Larry Page, 1998.
 
 ## Exercises
 
@@ -898,3 +995,5 @@ A further constant-factor improvement is **bidirectional BFS**: search from both
 - [Chapter 21: Algorithm Design Using Data Structures](../volume-3/ch21-algorithm-design-using-data-structures.md). The greedy and DP paradigms behind these algorithms
 - [Chapter 23: Advanced Competitive Programming Data Structures](../volume-4/ch23-advanced-competitive-programming-data-structures.md). Heavy-light decomposition, link-cut trees and DSU with rollback, for graphs that change or are queried along paths
 - [Chapter 28: Network Topology and Routing Data Structures](../volume-5/ch28-network-topology-and-routing-data-structures.md). The same graph structures applied to network routing
+- [Chapter 33: Vector Indexes](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md). HNSW: nearest-neighbor search as a walk over a graph
+- [Chapter 35: Knowledge Graphs as Data Structures](../volume-6/ch35-knowledge-graphs-as-data-structures.md). Property graphs and triples at the heart of retrieval systems

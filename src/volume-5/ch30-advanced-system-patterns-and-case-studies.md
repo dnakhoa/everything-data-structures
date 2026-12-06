@@ -1,4 +1,4 @@
-# Chapter 30: Advanced System Patterns and Case Studies
+# Chapter 30: Advanced System Patterns
 
 ## 30.1 Search Infrastructure: Inverted Index
 
@@ -235,11 +235,13 @@ Probabilistic relevance ranking:
 Score(D, Q) = Σ IDF(qi) × (tf × (k1 + 1)) / (tf + k1 × (1 - b + b × |D|/avgdl))
 
 Where:
-- tf = term frequency in document
+- qi = the i-th query term
+- tf = frequency of qi in document D
 - |D| = document length
 - avgdl = average document length
 - k1 = term frequency saturation (typically 1.2-2.0)
 - b = length normalization (typically 0.75)
+- N = number of documents, n = number of documents containing qi
 - IDF = log((N - n + 0.5) / (n + 0.5))
 ```
 
@@ -345,11 +347,11 @@ Everything so far describes a static index: sorted, compressed, block-packed lis
 
 The last two rows differ because of the access pattern. A key-value read wants the newest version of one key, so an LSM tree records a delete as a tombstone in the newest run and resolves versions at read time. A search reads all the matching documents in all the segments anyway, so Lucene resolves the delete once, when the buffered deletes are applied, by finding the document in the older segments and clearing its bit; after that a query needs only a bit test and never compares versions across segments. The cost pressure differs too: an LSM point read can stop at the first run that holds the key (and skip most runs with Bloom filters), but a search pays for every segment on every query. Keeping the segment count small is therefore as much about query latency as about disk space, and an index that will not change again is often force-merged down to a single segment.
 
-### Fenced and Sharded Indexes
+### Sharded Indexes
 
 **Sharding by document**: Different shards contain different documents. Parallel query all shards, merge results.
 
-**Sharding by term (router)**: One shard responsible for a term range. Queries routed based on first term. Problem: hot terms cause imbalance.
+**Sharding by term**: Each shard owns a range of terms and their full posting lists. Every query term is sent to the shard that owns it, and a multi-term query must ship posting lists between shards to intersect them. Problem: hot terms cause imbalance, and multi-term queries pay network cost. Almost every production engine shards by document for these reasons.
 
 ## 30.2 Recommendation System Data Structures
 
@@ -397,6 +399,10 @@ def als(R, k, iterations, reg=0.1):
 
 Vector search for embedding similarity:
 ```python
+from math import log
+from random import random
+
+
 class HNSW:
     def __init__(self, m=16, ef_construction=200):
         self.m = m
@@ -417,7 +423,7 @@ class HNSW:
             self._connect(vector, candidates, l)
 ```
 
-**ANN benchmarks**: HNSW, ScaNN, DiskANN, FAISS. Trade-offs: query speed vs recall vs memory.
+**ANN index families**: graphs (HNSW; DiskANN's Vamana graph for SSD-resident data), inverted files over cluster centroids (IVF), and compressed vectors (product quantization), usually combined, as in IVF-PQ. FAISS and ScaNN are libraries that implement several of these. Trade-offs: query speed vs recall vs memory. HNSW is the most common retrieval layer in retrieval-augmented generation systems; [Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md) covers these structures in depth.
 
 ## 30.3 Time Series Databases
 
@@ -445,7 +451,7 @@ Within segment (columnar):
 
 ### Downsampling and Aggregation
 
-**Tiered storage**: Raw data → Downsampled → Long-term retention
+**Retention tiers (rollups)**: Raw data → Downsampled → Long-term retention
 ```
 Raw (second precision) → 1 hour rollup → 1 day rollup → 1 month rollup
 Retention: 1 week         6 months        2 years          forever
@@ -453,7 +459,7 @@ Retention: 1 week         6 months        2 years          forever
 
 **Aggregation algorithms**:
 - **LTTB**: Largest Triangle Three Buckets for visual fidelity
-- **Min/max sketches**: Approximate aggregates with space efficiency
+- **Quantile sketches** (t-digest, DDSketch, KLL): approximate percentiles in small, mergeable summaries. Min, max, sum, and count are exact and merge trivially; percentiles need a sketch
 
 ## 30.4 Event Sourcing and CQRS
 
@@ -517,7 +523,7 @@ owner = vnode_owner[vnode]
 
 **Rebalancing**: A new node takes over whole vnodes from existing nodes, and only the keys in those vnodes move: about 1/(n+1) of the data when growing from n to n+1 nodes. The vnode count controls how evenly load spreads, not how much data moves.
 
-### Skip Hash for Hot Data
+### Tiering by Access Temperature
 
 ```
 Hot data (top 1% of access):
@@ -578,6 +584,9 @@ Phase 2 - Commit:
 
 Span graph for request flow:
 ```python
+import time
+
+
 class Span:
     def __init__(self, name, trace_id, span_id, parent_id=None):
         self.name = name
@@ -586,8 +595,8 @@ class Span:
         self.parent_id = parent_id
         self.start_time = time.time()
         self.end_time = None
-        self.tags = {}
-        self.annotations = []
+        self.attributes = {}  # key-value metadata
+        self.events = []      # timestamped annotations within the span
 
     def finish(self):
         self.end_time = time.time()
@@ -595,6 +604,8 @@ class Span:
     def duration_ms(self):
         return (self.end_time - self.start_time) * 1000
 ```
+
+The field names follow OpenTelemetry, which has replaced OpenTracing (archived in 2022) and OpenCensus as the standard tracing model.
 
 **Trace assembly**: Child spans attached to parents via span_id/parent_id. Hierarchical tree represents causal relationship.
 
@@ -911,3 +922,4 @@ No list needs re-sorting because the renumbering preserves order twice over: wit
 
 - [Chapter 29: System Design as Data Structure Composition](ch29-system-design-as-data-structure-composition.md). The component structures these patterns compose
 - [Chapter 19: Emerging and Specialized Structures](../volume-3/ch19-emerging-and-specialized-structures.md). The vector-search structures behind modern recommendation
+- [Chapter 33: Vector Indexes](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md). HNSW, IVF, and product quantization in depth

@@ -31,9 +31,9 @@ The "long" type illustrates how naming varies across languages:
 - C/C++: long may be 32 or 64 bits depending on platform
 - Python: integers are arbitrary precision (bignums)
 
-Integer overflow is a subtle source of bugs. In two's complement representation (virtually universal), adding 1 to the maximum value wraps to the minimum value. This has caused real-world bugs:
+Integer overflow is a subtle source of bugs. In two's complement representation (virtually universal), adding 1 to the maximum value wraps to the minimum value. That wraparound is guaranteed in Java and for unsigned types in C and C++; signed overflow in C and C++ is undefined behavior, so the compiler may assume it never happens. Overflow has caused real-world bugs:
 
-- Ariane 5 rocket explosion (1996): 64-bit to 16-bit conversion overflow
+- Ariane 5 rocket explosion (1996): a 64-bit floating-point value converted to a 16-bit signed integer overflowed
 - Boeing 787 (2015): a 32-bit counter in the generator control units overflowed after 248 days of continuous power, which could shut down all AC power
 - YouTube (2014): the view counter for "Gangnam Style" exceeded 2,147,483,647, the largest signed 32-bit integer
 
@@ -53,6 +53,8 @@ IEEE 754 standardizes floating-point representation:
 - 23 bits: mantissa (fraction)
 
 This gives the familiar scientific notation: (-1)^sign × 1.mantissa × 2^(exponent − 127) for normal numbers. A 64-bit double has the same layout with an 11-bit exponent (bias 1023) and a 52-bit fraction.
+
+Machine learning pushes in the other direction, toward narrower formats. LLM weights and activations are commonly stored in bfloat16 (the float32 exponent with only 7 mantissa bits) or FP8, and quantized weights and KV caches go down to int8 or int4. Each halving of the element size halves the memory traffic, which is what limits inference speed (see [Chapter 37: Inside the Model Server](../volume-6/ch37-inside-the-model-server.md)).
 
 Key considerations for data structures:
 - Floating-point equality is problematic (0.1 + 0.2 ≠ 0.3)
@@ -84,7 +86,7 @@ Characters represent text elements:
 
 - **ASCII**: 7 bits (128 characters), includes control characters and basic Latin
 - **Extended ASCII**: 8 bits (256 characters), various ISO-8859 pages
-- **Unicode**: Variable-width, includes virtually all writing systems
+- **Unicode**: A character set, not an encoding: it assigns code points U+0000 to U+10FFFF to virtually all writing systems; how many bytes a character takes depends on the encoding
 - **UTF-8**: Variable 1-4 bytes, ASCII-compatible, dominant on the web
 - **UTF-16**: 2 or 4 bytes, used in Java, Windows, JavaScript strings
 
@@ -590,7 +592,7 @@ public class Stack<T> {
 }
 ```
 
-Java generics use type erasure, they exist only at compile time, with runtime types being just Object.
+Java generics use type erasure: they exist only at compile time, and at runtime a `Stack<String>` and a `Stack<Integer>` are the same class holding `Object` references. C# generics, by contrast, are reified: `List<int>` is a distinct runtime type that stores unboxed integers.
 
 ### Python Duck Typing
 
@@ -606,7 +608,7 @@ class Stack:
         return self.data.pop()
 ```
 
-Any object with append() and pop() works with this Stack. This flexibility comes at the cost of runtime type checking.
+Any object can be pushed onto this Stack, and any other class that provides push() and pop() can stand in for it wherever a stack is expected. This flexibility comes at the cost of runtime type checking: a type mistake surfaces only when the offending line runs.
 
 ## Exercises
 
@@ -926,6 +928,6 @@ Final `top` is **49**. The objects total 32 bytes and **17 bytes** are padding.
 
 ## Where this connects
 
-- [Chapter 3: Arrays—The Foundation of Contiguous Storage](ch03-arrays-the-foundation-of-contiguous-storage.md). The first structure built directly on this memory model
+- [Chapter 3: Arrays: The Foundation of Contiguous Storage](ch03-arrays-the-foundation-of-contiguous-storage.md). The first structure built directly on this memory model
 - [Chapter 16: External Memory and Cache-Oblivious Structures](../volume-3/ch16-external-memory-and-cache-oblivious-structures.md). What the memory hierarchy does to these assumptions
 - [Chapter 29: System Design as Data Structure Composition](../volume-5/ch29-system-design-as-data-structure-composition.md). Memcached's slab classes, the size-class idea of Section 2.5 applied to a cache

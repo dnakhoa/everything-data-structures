@@ -49,7 +49,7 @@ def bst_insert(root, key):
     return root
 ```
 
-Insert as leaf; find position by following search path.
+Insert as leaf; find position by following search path. The strict invariant of Section 7.1 assumes distinct keys; this version sends an equal key to the right, and Exercise 7.4 works out what that does to the invariant.
 
 ### Deletion
 
@@ -147,7 +147,7 @@ Inserting: 1, 2, 3, 4, 5
             \
              5
 
-Height = n, operations = O(n)
+Height = n − 1 (counting edges, as in Chapter 6), operations = O(n)
 ```
 
 ### The Height of a Randomly Built BST
@@ -445,7 +445,7 @@ Different balancing criteria define different tree families:
 
 | Tree Type | Balance Criterion |
 |-----------|------------------|
-| AVL | \|height(left) - height(right)\| ≤ 1 |
+| AVL | \|height(left) - height(right)\| ≤ 1 at every node |
 | Red-Black | Black-height balanced, no consecutive reds |
 | Splay | No explicit criterion, amortized O(log n) |
 | Weight-balanced | Size of subtrees within factor |
@@ -472,8 +472,14 @@ Threaded Tree:
       /     \
      1       8
 
-Threads shown as dashed:
-     1 ──→ 2 ──→ 4 ──→ 6 ──→ 8
+Threads (null pointers reused):
+     1.right → 2   (successor)
+     2.right → 4   (successor)
+     6.left  → 4   (predecessor)
+     8.left  → 6   (predecessor)
+To find a successor, follow a right thread directly, or follow a
+real right child and then left children to the leftmost node.
+Starting at 1, this visits 1, 2, 4, 6, 8 without a stack.
 ```
 
 Advantage: O(1) space for traversal (no stack)
@@ -502,18 +508,17 @@ Skip lists can be viewed as a probabilistic alternative to BSTs, with similar co
 
 ### AA-Trees
 
-Simplified red-black tree that only allows right children to be red:
+Simplified red-black tree that only allows right children to be red (Andersson, 1993):
 - Similar to 2-3 tree representation
-- Simpler delete (no complex cases)
+- Simpler delete (far fewer cases than a red-black tree)
 - O(log n) guaranteed
 
 ## 7.11 Applications of BSTs
 
-- **Ordered maps**: Python dict (but actually hash-based), C++ map, Java TreeMap
-- **Ordered sets**: C++ set, Java TreeSet (Python set is hash-based too)
-- **Database indexes**: B+ trees (multi-level BSTs)
+- **Ordered maps**: C++ `std::map` and Java `TreeMap`, both red-black trees in the common implementations (Python's built-in dict and set are hash tables, with no ordered counterpart in the standard library)
+- **Ordered sets**: C++ `std::set`, Java `TreeSet`
+- **Database indexes**: B+ trees, the multiway generalization of BSTs (Chapter 10)
 - **Priority queues**: Can implement with additional min-pointer
-- **Finger trees**: For sequence operations with good complexity
 
 ## 7.12 Choosing BST vs Alternatives
 

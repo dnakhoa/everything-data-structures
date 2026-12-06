@@ -1,4 +1,4 @@
-# Chapter 3: Arrays—The Foundation of Contiguous Storage
+# Chapter 3: Arrays: The Foundation of Contiguous Storage
 
 ## 3.1 The Array Concept
 
@@ -31,7 +31,7 @@ The power of this layout is cache prefetching. When you access arr[0], the CPU t
 
 Multi-dimensional arrays store data in grid or higher-dimensional tensor form.
 
-### Row-Major Order (C, C++, Python)
+### Row-Major Order (C, C++, NumPy by default)
 
 Elements stored row-by-row:
 
@@ -63,11 +63,13 @@ for (int i = 0; i < 3; i++)
     matrix[i] = vector<int>(4);  // Each row independently allocated
 ```
 
-This allows irregular shapes but loses cache locality and complicates memory management.
+This allows irregular shapes but loses cache locality and complicates memory management. A Python list of lists is this layout too, which is why numerical code uses NumPy arrays instead.
+
+Row-major layout is also the shape of the simplest vector search index. A flat index, such as FAISS's `IndexFlatL2`, stores n embeddings of dimension d as one n × d row-major array of floats and answers a query by scanning every row in order. The scan is O(n·d), but it is perfectly sequential, so it runs at memory bandwidth and is the exact baseline every approximate index is measured against (see [Chapter 33: Vector Indexes](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
 
 ## 3.4 Dynamic Arrays
 
-Fixed-size arrays require size at compile time. Dynamic arrays resize as needed.
+A fixed-size array has its capacity set when it is created and can never grow. Dynamic arrays resize as needed.
 
 ### The Resize Strategy
 
@@ -105,6 +107,10 @@ Total copies for n insertions:
 < 2n (since 2^k < n)
 
 Amortized per insertion: O(2n/n) = O(1)
+
+### Shrinking Without Thrashing
+
+Shrinking needs hysteresis. If an array halved its capacity whenever it fell to half full, alternating one push and one pop at the boundary would trigger a full copy every operation. The standard fix is to halve capacity only when the array falls to one quarter full. After any resize the array is exactly half full, so at least m/4 operations must happen before the next resize, and both push and pop stay O(1) amortized.
 
 ### Implementation in Various Languages
 
@@ -174,6 +180,7 @@ if (bits[i / 8] & (1 << (i % 8))) { ... }
 **Computer Graphics**: Pixel masks, sprites
 **Networking**: IP packet filters, routing tables
 **Database**: Bitmap indexes
+**Vector Search**: Binary-quantized embeddings keep one bit per dimension. Two vectors are compared by XOR followed by popcount (Hamming distance), which is far cheaper than float arithmetic and is used as a fast first pass before re-ranking with full-precision vectors (see [Chapter 33: Vector Indexes](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md))
 
 ### Compressed Bitmaps
 
@@ -323,8 +330,10 @@ rear is the next free slot, and the writes have wrapped past the end.
 ```
 
 Elegant implementation using modulo arithmetic:
-- `enqueue`: rear = (rear + 1) % capacity
-- `dequeue`: front = (front + 1) % capacity
+- `enqueue`: write at rear, then rear = (rear + 1) % capacity
+- `dequeue`: read at front, then front = (front + 1) % capacity
+
+When front == rear the buffer could be either empty or full. Implementations break the tie by keeping a separate count, or by leaving one slot always empty so that "full" means (rear + 1) % capacity == front (the approach Chapter 5 uses).
 
 ### Difference Arrays
 
@@ -603,10 +612,10 @@ For the 3 × 4 `matrix` of Section 3.3 (values 1 to 12), the table P has rows `[
 |-----------|-------------|---------------|-----------|
 | Random Access | O(1) | O(1) | O(1) |
 | Sequential Scan | O(n) | O(n) | O(n/word_size) |
-| Insert at End | O(n) | O(1)* | O(1) |
+| Insert at End | O(1) if spare capacity, else impossible | O(1)* | n/a (fixed size) |
 | Insert at Position | O(n) | O(n) | O(n/word_size) |
 | Delete at Position | O(n) | O(n) | O(n/word_size) |
-| Memory | Fixed | 1× to 2× | 1/bit_size |
+| Memory | Fixed | 1× to 2× of live data | 1 bit per element |
 | Cache Efficiency | Excellent | Excellent | Good |
 
 *Amortized; the append that triggers a resize is O(n) (Section 3.4).
@@ -630,7 +639,7 @@ Binary search (Section 3.7) sits in between. On a large array each early probe l
 
 The array concept predates electronic computers. In mathematics, matrices and vectors have been studied for centuries. The FORTRAN language (1957) introduced multi-dimensional arrays as a first-class concept, heavily influencing scientific computing.
 
-The dynamic array (vector) concept emerged with languages supporting heap allocation. The Ada language (1983) provided array slicing; modern languages provide richer array operations.
+The dynamic array (vector) concept emerged with languages supporting heap allocation. Array slicing appeared in languages such as PL/I and ALGOL 68 and became standard in Fortran 90, Ada and their successors; modern languages provide richer array operations.
 
 Binary search was first described by John Mauchly in the 1946 Moore School Lectures, but according to Knuth (*The Art of Computer Programming*, Vol. 3) the published versions worked only for some array lengths until D. H. Lehmer's in 1960. Getting it right stayed hard: Joshua Bloch's 2006 report of the `(low + high) / 2` overflow covered both the JDK and *Programming Pearls*. Two-dimensional prefix sums entered graphics as Franklin Crow's summed-area tables (1984) and computer vision as the integral images of Paul Viola and Michael Jones's face detector (2001).
 
@@ -1059,5 +1068,5 @@ There are 65,536 chunks, and with uniform data each gets about n / 65,536 values
 
 ## Where this connects
 
-- [Chapter 4: Linked Lists—The Art of Distributed Storage](ch04-linked-lists-the-art-of-distributed-storage.md). The same sequence problem solved with pointers instead of contiguity
+- [Chapter 4: Linked Lists: The Art of Distributed Storage](ch04-linked-lists-the-art-of-distributed-storage.md). The same sequence problem solved with pointers instead of contiguity
 - [Chapter 16: External Memory and Cache-Oblivious Structures](../volume-3/ch16-external-memory-and-cache-oblivious-structures.md). Why contiguous layout beats pointer-chasing by more than the asymptotics suggest

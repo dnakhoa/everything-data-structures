@@ -23,17 +23,15 @@ Level 1: Split on y-axis
 Level 2: Split on x-axis
 ...
 
-        Split on x: x < 7
-               │
-         ┌─────┴─────┐
-         │           │
-    [2,3] │       [8,1]
-          │
-    Split on y: y < 5
-         │
-    ┌────┴────┐
-    │         │
-[1,8]     [5,4]
+Points {(1,1), (3,6), (4,9), (6,2), (8,7), (9,3)}:
+
+                 (6,2)            depth 0: split on x
+               /       \
+          x < 6         x ≥ 6
+          (3,6)         (8,7)     depth 1: split on y
+         /     \        /
+     y < 6    y ≥ 6   y < 7
+     (1,1)    (4,9)   (9,3)       depth 2: split on x
 ```
 
 A KD-tree is a BST where the comparison dimension cycles with depth. At depth *d* in a k-dimensional tree, nodes compare on axis `d mod k`. Every node therefore splits space with an axis-aligned hyperplane, and the subtree below it occupies a rectangular cell.
@@ -41,11 +39,15 @@ A KD-tree is a BST where the comparison dimension cycles with depth. At depth *d
 **Construction.** Building a balanced KD-tree means choosing the median along the current axis at each level:
 
 ```python
+from collections import namedtuple
+
+KDNode = namedtuple("KDNode", "point axis left right")
+
 def build_kdtree(points, depth=0):
     if not points:
         return None
     axis = depth % len(points[0])
-    points.sort(key=lambda p: p[axis])       # O(n log n) per level
+    points = sorted(points, key=lambda p: p[axis])   # O(n log n) per level
     mid = len(points) // 2
     return KDNode(
         point=points[mid],
@@ -60,6 +62,8 @@ Sorting at every level costs O(n log² n). Using a linear-time median selection 
 **Nearest neighbor search** is where the structure earns its keep. Descend to the leaf containing the query point, then unwind, but at each ancestor, check whether the *splitting plane* is closer than the best distance found so far. If it is, the other side of that plane could hold something better and must be searched. If it isn't, an entire subtree is discarded.
 
 ```python
+from math import dist   # Euclidean distance (Python 3.8+)
+
 def nearest(node, target, best=None):
     if node is None:
         return best
@@ -77,17 +81,19 @@ def nearest(node, target, best=None):
     return best
 ```
 
-That pruning test (`abs(diff) < dist(target, best)`)is the entire algorithm. Everything else is bookkeeping.
+That pruning test (`abs(diff) < dist(target, best)`) is the entire algorithm. Everything else is bookkeeping.
 
-**The curse of dimensionality.** KD-tree NN search is O(log n) on average in low dimensions and O(n) in the worst case. The worst case stops being rare as *k* grows: in high dimensions almost every cell is close enough to the query that the pruning test fails, and the search degenerates to a full scan. The rule of thumb is that KD-trees stop paying for themselves somewhere around k ≈ 10–20, or more precisely once n < 2^k. Beyond that, use approximate methods. LSH, or HNSW graphs, which is what modern vector databases do.
+**The curse of dimensionality.** KD-tree NN search is O(log n) on average in low dimensions and O(n) in the worst case. The worst case stops being rare as *k* grows: in high dimensions almost every cell is close enough to the query that the pruning test fails, and the search degenerates to a full scan. The rule of thumb is that KD-trees stop paying for themselves somewhere around k ≈ 10–20, or more precisely once n < 2^k. Beyond that, use approximate methods such as LSH or HNSW graphs, which is what modern vector databases do (see [Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
 
 | Operation | Average | Worst case |
 |-----------|---------|------------|
-| Build | O(n log n) | O(n log n) |
+| Build | O(n log n) with linear-time median | O(n log n) with linear-time median |
 | Insert | O(log n) | O(n) |
 | Delete | O(log n) | O(n) |
 | Nearest neighbor | O(log n) | O(n) |
-| Range query | O(n^(1−1/k) + m) | O(n) |
+| Range query | O(n^(1−1/k) + m) | O(n^(1−1/k) + m) balanced; O(n) after unbalanced inserts |
+
+Here m is the number of points reported. The range-query bound is a worst-case guarantee for a balanced tree, not just an average.
 
 KD-trees do not rebalance on insertion. A long-lived tree under heavy insertion degrades, and the standard fix is periodic bulk rebuild rather than rotations. Rotating would break the axis-cycling invariant.
 
@@ -109,7 +115,7 @@ Level 1:    ┌───┬───┐
 
 Where a KD-tree splits on a data point, a quadtree splits on *geometry*, always at the exact centre of the current cell, regardless of what the data looks like. That single difference drives everything else about the structure.
 
-**Point quadtrees** subdivide a cell once it holds more than some threshold of points. **Region quadtrees** subdivide until each cell is uniform. The classic use is image compression, where a solid-colored region collapses to a single leaf no matter how large it is.
+**PR (point-region) quadtrees** subdivide a cell at its centre once it holds more than some threshold of points. (The original *point quadtree* of Finkel and Bentley, 1974, instead splits at a data point, like a KD-tree with four children.) **Region quadtrees** subdivide until each cell is uniform. The classic use is image compression, where a solid-colored region collapses to a single leaf no matter how large it is.
 
 ```python
 class QuadTree:
@@ -133,7 +139,7 @@ class QuadTree:
 
 Because the subdivision is geometric rather than data-driven, depth depends on how clustered the data is, not on how much of it there is. A million points spread evenly gives a shallow tree; a thousand points stacked nearly on top of each other gives a very deep one. Implementations guard this with a maximum depth.
 
-The 3D generalization is the **octree** (eight children instead of four), used throughout graphics for frustum culling, collision broadphase, and voxel storage, Minecraft-style voxel worlds are octrees.
+The 3D generalization is the **octree** (eight children instead of four), used throughout graphics for frustum culling, collision broadphase, and voxel storage, where sparse voxel octrees are a standard format. (Not every voxel world uses one: Minecraft stores flat 16×16×16 chunk sections.)
 
 ## 15.4 R-Trees
 
@@ -171,22 +177,24 @@ The simplest spatial index is a **uniform grid**: divide space into fixed cells,
 - **Z-order (Morton) curve**: interleave the bits of x and y. Cheap to compute, but has discontinuities where the curve jumps across the space.
 - **Hilbert curve**: better locality preservation and no long jumps, at higher computational cost.
 
-**Geohash** applies Z-order to latitude/longitude and base-32 encodes the result, so that a shared string prefix means geographic proximity, `u4pruyd` and `u4pruyf` are neighbors. This makes spatial proximity queryable in any plain key-value store, which is why geohashes are everywhere. The failure mode is boundary effects: two points either side of a major cell boundary are physically adjacent but share no prefix, so correct implementations query the eight neighboring cells as well.
+**Geohash** applies Z-order to latitude/longitude and base-32 encodes the result, so that a shared string prefix means geographic proximity: `u4pruyd` and `u4pruyf` are neighbors. This makes spatial proximity queryable in any plain key-value store, which is why geohashes are everywhere. The failure mode is boundary effects: two points either side of a major cell boundary are physically adjacent but share no prefix, so correct implementations query the eight neighboring cells as well.
 
 Production systems have largely moved to hierarchical cell systems built on this idea: Google's **S2** (Hilbert curve projected onto a sphere) and Uber's **H3** (hexagonal cells, so all neighbors are equidistant, which matters for routing and surge pricing).
+
+The same partition-then-probe idea reappears in high-dimensional vector search. An **IVF** (inverted file) index, as in Faiss, clusters the vectors with k-means and files each one under its nearest centroid. A query compares itself against the centroids and scans only the `nprobe` closest cells, the way a geohash query checks the neighboring cells around a boundary. It is a grid whose cells are learned from the data rather than fixed in advance. See [Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md).
 
 ## 15.6 Choosing a Spatial Structure
 
 | Structure | Best for | Weakness |
 |-----------|----------|----------|
 | Uniform grid | Uniform density, fast updates | Non-uniform data wastes space or overflows cells |
-| KD-tree | Static point sets, low dimensions, kNN | Degrades badly above ~10 dimensions; no rebalancing |
+| KD-tree | Static point sets, low dimensions, kNN | Degrades badly above ~10-20 dimensions; no rebalancing |
 | Quadtree / Octree | Clustered 2D/3D points, image regions, collision broadphase | Depth driven by clustering, not data size |
 | R-tree / R*-tree | Extended objects, disk-resident data, GIS | Overlap degrades queries; complex splits |
 | Geohash / S2 / H3 | Distributed stores, sharding by location | Boundary effects need neighbor queries |
 | HNSW / LSH | High-dimensional similarity search | Approximate, not exact |
 
-The practical decision tree is short. Points or shapes? Shapes means R-tree. Points in memory and static? KD-tree. Points, clustered, and 2D/3D? Quadtree or octree. Needs to live in a database or shard across machines? Geohash or S2. More than ~20 dimensions? Give up on exactness and use HNSW.
+The practical decision tree is short. Points or shapes? Shapes means R-tree. Points in memory and static? KD-tree. Points, clustered, and 2D/3D? Quadtree or octree. Needs to live in a database or shard across machines? Geohash or S2. More than ~10-20 dimensions? Give up on exactness and use HNSW or IVF.
 
 ## 15.7 Applications
 
@@ -205,13 +213,13 @@ The practical decision tree is short. Points or shapes? Shapes means R-tree. Poi
 - Database spatial indexes
 - Map applications
 
-In shipped systems: PostGIS and Oracle Spatial index with R-trees (PostgreSQL's GiST is a generalized R-tree); SQLite ships an R*-tree module; MongoDB and Redis use geohash-backed indexes for `$near` and `GEORADIUS`; scikit-learn's `KDTree` and `BallTree` back its neighbor queries; game engines use octrees and BSP trees for visibility and collision; and ray tracers use KD-trees or bounding volume hierarchies, a BVH is essentially an R-tree for triangles.
+In shipped systems: PostGIS and Oracle Spatial index with R-trees (PostgreSQL's GiST is a generalized R-tree); SQLite ships an R*-tree module; MongoDB's legacy `2d` index uses geohashes and its `2dsphere` index uses S2 cells; Redis stores GEO members as 52-bit geohash scores in a sorted set; scikit-learn's `KDTree` and `BallTree` back its neighbor queries; game engines use octrees and BSP trees for visibility and collision; and ray tracers use KD-trees or bounding volume hierarchies (a BVH is essentially an R-tree for triangles).
 
 ## 15.8 Historical Context
 
-Jon Bentley introduced KD-trees in 1975 while a graduate student at Stanford, as a multidimensional generalization of binary search. Raphael Finkel and Bentley described quadtrees the previous year, in 1974. Antonin Guttman published the R-tree in 1984 specifically to make spatial data indexable on disk, and the R*-tree refinement followed from Beckmann, Kriegel, Schneider, and Seeger in 1990.
+Jon Bentley introduced KD-trees in 1975 while a graduate student at Stanford, as a multidimensional generalization of binary search. Raphael Finkel and Bentley described the point quadtree the previous year, in 1974. Antonin Guttman published the R-tree in 1984 specifically to make spatial data indexable on disk, and the R*-tree refinement followed from Beckmann, Kriegel, Schneider, and Seeger in 1990.
 
-The space-filling curves are much older than the structures that use them: Giuseppe Peano constructed the first in 1890 and David Hilbert described his variant in 1891, as pure mathematics with no application in view. G. M. Morton put Z-order to work for geographic databases at IBM in 1966: a rare case of a piece of nineteenth-century mathematics arriving in computing essentially unchanged.
+The space-filling curves are much older than the structures that use them: Giuseppe Peano constructed the first in 1890 and David Hilbert described his variant in 1891, as pure mathematics with no application in view. The Z-order curve is a discretised form of the curve Henri Lebesgue described in 1904, and G. M. Morton put it to work for a geographic database at IBM in 1966: a rare case of early pure mathematics arriving in computing essentially unchanged.
 
 ## Exercises
 
@@ -440,5 +448,6 @@ By the line bound, each of the four lines meets O(√n) regions, so at most O(�
 
 ## Where this connects
 
-- [Chapter 16: External Memory and Cache-Oblivious Structures](ch16-external-memory-and-cache-oblivious-structures.md). Why KD-trees degrade once the data leaves cache
+- [Chapter 16: External Memory and Cache-Oblivious Structures](ch16-external-memory-and-cache-oblivious-structures.md). The memory-hierarchy costs that decide which spatial index wins, and why R-trees are shaped like B-trees
 - [Chapter 19: Emerging and Specialized Structures](ch19-emerging-and-specialized-structures.md). HNSW and the high-dimensional case these structures cannot handle
+- [Chapter 33: Vector Indexes](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md). HNSW, IVF, and product quantization at embedding scale

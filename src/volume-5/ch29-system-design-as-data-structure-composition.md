@@ -37,18 +37,22 @@ Server internal:
 - Slab allocator: Reduce fragmentation
 ```
 
-**Slab allocation**: Pre-allocate size classes (64B, 128B, ..., 1MB). Items assigned to smallest sufficient class. Reduces fragmentation but may waste space.
+**Slab allocation**: Pre-allocate size classes (64B, 128B, ..., 1MB). Items assigned to smallest sufficient class. Reduces fragmentation but may waste space. Since version 1.5 the LRU is segmented into hot, warm, and cold lists per slab class, so a burst of one-time reads cannot flush the items that are read repeatedly.
 
 ### Redis Data Structures
 
 Redis implements rich data types on top of key-value:
 - **String**: Binary-safe value (bitmap operations available)
-- **List**: Linked list, O(1) push/pop at both ends
+- **List**: A quicklist (a doubly linked list of compact listpack arrays), O(1) push/pop at both ends
 - **Hash**: Field-value map, O(1) field operations
 - **Set**: Hash set (no duplicates), O(1) membership
-- **Sorted Set**: Score-ordered, O(log N) insert, O(log N + M) to return a range of M items
+- **Sorted Set**: A skip list for score order plus a hash table for member lookup, O(log N) insert, O(log N + M) to return a range of M items
+
+Small hashes, sets, and sorted sets are stored as a flat listpack (or an intset, for small sets of integers) and converted to the full structure once they cross a size threshold: a linear scan over a few dozen contiguous entries beats a hash table on memory and often on speed.
 
 **Persistence**: RDB (point-in-time snapshots) + AOF (append-only log). Trade-off: performance vs durability.
+
+**Licensing**: in 2024 Redis moved from the BSD licence to source-available licences, and the Linux Foundation forked the last BSD release as **Valkey**. Redis 8 (2025) added AGPLv3 as an option. The data structures above are the same in both.
 
 ## 29.3 Message Queues as Persistent Queues
 
@@ -58,14 +62,15 @@ Message queues are persistent FIFO structures with durability and ordering guara
 
 Log-structured storage with consumer groups:
 ```
-Topic: ordered, immutable sequence of records
+Topic: a named set of partitions (no order across partitions)
     ↓ (partitioned)
-Partition: sequential log on disk
+Partition: ordered, immutable, sequential log on disk
     ↓ (replicated)
 Leader + Followers (ISR - In-Sync Replicas)
 
 Producer: batch writes to partition leader
-Consumer: offset-based consumption, committed to disk
+Consumer: offset-based consumption; offsets committed to
+          the internal __consumer_offsets topic
 ```
 
 **Offset management**: Consumer tracks position in partition. Enables:
@@ -74,6 +79,10 @@ Consumer: offset-based consumption, committed to disk
 - **Exactly-once**: Transactional commits (Kafka transactions)
 
 **Segment files**: Logs split into segments (~1GB). Index file maps offset → position. Enables efficient seeking.
+
+**Metadata is a log too.** Kafka originally kept cluster metadata (which broker leads which partition) in ZooKeeper. KRaft replaced it with an internal metadata topic replicated by Raft among a few controller nodes, and Kafka 4.0 (2025) removed ZooKeeper entirely. The cluster's own state is now the same structure as the user data: an ordered, replicated log, with brokers replaying it to stay current.
+
+**Tiered storage** (KIP-405, production-ready since Kafka 3.9 in 2024) keeps recent segments on broker disks and moves older ones to object storage such as S3. Because segments are immutable, moving one is a copy plus a metadata update, and retention can grow far beyond local disk.
 
 ### RabbitMQ
 
@@ -90,15 +99,17 @@ Persistence levels:
 - Publisher confirms: Wait for replication acknowledgment
 ```
 
+Replicated queues are **quorum queues**, which replicate each queue's log with Raft. The older classic mirrored queues were removed in RabbitMQ 4.0 (2024).
+
 ## 29.4 Database Storage Engines
 
 Storage engines choose data structures for disk efficiency.
 
 ### B-Tree Storage (InnoDB, PostgreSQL)
 
-B-trees optimized for disk with large block sizes:
+B-trees optimized for disk with large block sizes. InnoDB stores each table *as* a B+ tree clustered on the primary key, in 16KB pages. PostgreSQL stores rows in an unordered heap file and keeps B-trees only for indexes, in 8KB pages.
 ```
-Page structure (16KB typical):
+Page structure (InnoDB):
 - Page header (metadata, checksum)
 - User data area
 - Free space
@@ -122,17 +133,28 @@ Write path:
 2. Insert into memtable (in-memory skip list)
 3. When memtable fills, sort and write to L0 SSTable
 
+Read path:
+1. Check memtable
+2. Check each SSTable newest first, skipping any whose
+   Bloom filter says the key is absent
+3. Within an SSTable, binary-search its sparse index
+
 Compaction:
-- L0 → L1: Sort by key, merge files
-- L1 → L2: Key range partitioned, merge
-- Classic: Size-tiered (Cassandra)
-- Modern: Level-based (RocksDB)
+- L0 files are each sorted but overlap one another;
+  L0 → L1 merges them into non-overlapping runs
+- L1 → L2 and below: key-range partitioned, merge
+- Leveled: LevelDB (2011), RocksDB's default
+- Tiered: RocksDB "universal", Cassandra STCS
+- Cassandra also offers LCS (leveled), TWCS (time
+  windows) and, since 5.0, UCS (unified)
 ```
 
+The Bloom filters are what make LSM reads tolerable: a point lookup for a missing key would otherwise touch every level ([Chapter 14](../volume-3/ch14-probabilistic-data-structures.md)).
+
 **Trade-offs vs B-trees**:
-- Writes: 3-10x faster (sequential writes)
+- Writes: sequential I/O and no in-place page updates, so higher sustained write throughput on random-key workloads, although leveled compaction rewrites each byte several times (write amplification)
 - Reads: Slower (check multiple structures)
-- Space: Higher (stale versions persist until compaction removes them)
+- Space: Higher (stale versions and tombstones persist until compaction removes them; tiered compaction can temporarily need up to twice the live data)
 
 ## 29.5 Load Balancing Algorithms
 
@@ -308,13 +330,32 @@ Even at a period of one tick the balancer routes 90 jobs on the same snapshot; l
 
 ### Consistent Hash for Load Balancing
 
-Ensure session affinity without sticky sessions:
+Session affinity without a session table:
 ```
 Key space: 0 to 2^32-1
 Nodes placed at hash(node_ip) positions
 Virtual nodes at hash(node_ip + ":replica" + i)
-Request routed to first node clockwise from hash(request_id)
+Request routed to first node clockwise from hash(session_id or client IP)
 ```
+
+Hashing a per-request ID would scatter one user's requests everywhere; affinity comes from hashing something stable.
+
+**Rendezvous hashing** (highest random weight; Thaler and Ravishankar, 1998) drops the ring. Score every server against the key and take the highest:
+
+```python
+import hashlib
+
+
+def rendezvous(key, servers):
+    def score(server):
+        data = f"{server}:{key}".encode()
+        return int.from_bytes(hashlib.blake2b(data, digest_size=8).digest(), "big")
+    return max(servers, key=score)
+```
+
+Removing a server moves only the keys it owned, each to its own second-highest scorer, so the load spreads evenly with no virtual nodes. The cost is O(n) hashes per lookup, which is fine for tens of servers and a problem for thousands. Maglev hashing ([§28.4](ch28-network-topology-and-routing-data-structures.md)) trades a little extra disruption for O(1) lookups and near-perfect balance. None of these variants considers load: hot keys stay on one server, which is the problem bounded-load consistent hashing ([§27.3](ch27-distributed-data-structures.md)) addresses.
+
+**LLM serving** adds a new reason for affinity: a model server that has already processed a conversation's earlier turns holds them in its prefix cache. Routers for LLM fleets hash the prompt prefix (or the conversation ID) so follow-up requests land where that cache is warm, and fall back to the least loaded server when the target is saturated ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
 
 ## 29.6 CDN and Caching Hierarchies
 
@@ -324,6 +365,9 @@ CDNs create multi-level caching hierarchies for content distribution.
 
 **TTL-based expiration**:
 ```python
+import time
+
+
 def is_valid(cached_item, max_age):
     return time.time() - cached_item.timestamp < max_age
 ```
@@ -332,6 +376,11 @@ def is_valid(cached_item, max_age):
 
 **Probabilistic early expiration**: Reduce cache stampedes:
 ```python
+import math
+import random
+import time
+
+
 def should_revalidate(item, beta=1.0):
     # XFetch (Vattani et al.): item.delta is how long the last
     # recomputation took; beta > 1 favors earlier refreshes.
@@ -340,6 +389,8 @@ def should_revalidate(item, beta=1.0):
     u = 1.0 - random.random()  # in (0, 1], avoids log(0)
     return time.time() - item.delta * beta * math.log(u) >= item.expires
 ```
+
+**Semantic caching** in LLM applications keys the cache by the *meaning* of a request: the prompt's embedding is looked up in a vector index, and a cached answer is reused if a previous prompt lies within a similarity threshold. It is the same cache with a nearest-neighbor lookup in place of a hash lookup, and the same correctness question as any cache key, here in fuzzier form: how similar is similar enough to serve the same answer ([Chapter 34](../volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)).
 
 ### Eviction Policies as Data Structures
 
@@ -560,6 +611,9 @@ Rate limiting controls request throughput.
 ### Token Bucket
 
 ```python
+import time
+
+
 class TokenBucket:
     def __init__(self, rate, capacity):
         self.rate = rate
@@ -584,10 +638,15 @@ class TokenBucket:
 
 **Token bucket vs Leaky bucket**: Token bucket allows burstiness up to capacity; leaky bucket outputs at constant rate.
 
+The `tokens` argument matters more than it looks. LLM APIs limit tokens per minute as well as requests per minute, because one request may cost ten tokens or a hundred thousand. The same bucket works unchanged: a request withdraws its estimated token count, and the server corrects the balance once the real count is known ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
+
 ### Sliding Window Log
 
 More accurate rate limiting:
 ```python
+import time
+
+
 class SlidingWindowLog:
     def __init__(self, window_size, max_requests):
         self.window_size = window_size
@@ -608,7 +667,33 @@ class SlidingWindowLog:
         return False
 ```
 
-**Fixed window vs Sliding window vs Sliding log**: Trade-offs between accuracy, memory, and implementation complexity.
+### Sliding Window Counter
+
+A **fixed window** keeps one counter per window and resets it at each boundary. It is cheap but lets through up to twice the limit across a boundary: a full quota just before it and another just after. The **sliding window counter** keeps two counters, for the current and previous fixed windows, and assumes the previous window's requests were spread evenly:
+
+```
+estimate = previous × (1 − elapsed / window) + current
+```
+
+where `elapsed` is the time since the current window began. Thirty seconds into a one-minute window, half of the previous window still counts. A request is allowed if the estimate is below the limit.
+
+**Fixed window vs Sliding window counter vs Sliding log**: memory grows from one counter, to two, to one entry per request, and accuracy grows with it.
+
+## 29.8 An LLM Application as Composition
+
+A question-answering assistant built on a large language model looks like a new kind of system. Taken apart, it is the thesis of this chapter again: familiar structures, composed, with one new query type. Follow one request through it.
+
+**Ingestion.** Documents are split into chunks of a few hundred tokens, and each chunk is turned into an embedding: a vector of several hundred to a few thousand floats, placed so that chunks with similar meaning sit close together. The chunks go into an ordinary document store keyed by ID.
+
+**Retrieval.** The question is embedded the same way and sent to a vector index, which finds the nearest chunk vectors. Exact search compares against every vector, so production systems use approximate nearest-neighbor structures: an HNSW graph in memory (a skip list generalized to a proximity graph), or inverted lists over cluster centroids with product-quantized vectors when the collection outgrows RAM ([Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)). Embeddings miss exact identifiers and rare terms, so most systems also run the question against a BM25 inverted index ([§30.1](ch30-advanced-system-patterns-and-case-studies.md)) and merge the two ranked lists, commonly with reciprocal rank fusion. Metadata filters (tenant, date, permissions) are bitmaps or B-tree lookups applied before or during the search ([Chapter 34](../volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)).
+
+**Structured knowledge.** Questions about relationships ("which suppliers share a parent company?") suit a knowledge graph better than similar text: entities and edges stored as an adjacency list or as indexed subject-predicate-object triples ([Chapter 35](../volume-6/ch35-knowledge-graphs-as-data-structures.md)).
+
+**Memory.** An agent that remembers earlier sessions keeps a recent-turns buffer (a bounded queue), a vector store of past exchanges, and a key-value store of durable facts, and decides what to promote and what to forget: cache eviction with a different cost model ([Chapter 36](../volume-6/ch36-agent-memory-as-data-structures.md)).
+
+**Generation.** The model server is where the data structures are least visible and matter most. Each sequence keeps a **KV cache**, an append-only array of per-token attention state that grows with every generated token. PagedAttention stores it in fixed-size blocks behind a per-sequence block table, which is virtual memory's page table applied to GPU memory, with copy-on-write sharing between sequences. Prefix caching indexes cached blocks in a radix tree over token IDs, so requests sharing a system prompt reuse its work. A scheduler queue admits and evicts sequences on every step ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
+
+Every component trades on a familiar axis: recall against latency in the index, freshness against rebuild cost (deletes in an HNSW graph are tombstones until a rebuild), and memory against recomputation in the KV cache. [Volume VI](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md) takes each piece in depth.
 
 ## Exercises
 
@@ -948,3 +1033,4 @@ Run through the simulation in §29.6, LFU-DA scores 0.607, 0.502 and 0.582 on th
 - [Chapter 10: Multiway Search Trees and B-Trees](../volume-1/ch10-multiway-search-trees-and-b-trees.md). The B-trees inside every storage engine described here
 - [Chapter 12: Hash Tables](../volume-2/ch12-hash-tables.md). The hash map plus linked list that every LRU cache in §29.6 is built from
 - [Chapter 14: Probabilistic Data Structures](../volume-3/ch14-probabilistic-data-structures.md). The probabilistic structures these systems rely on
+- [Chapter 34: Retrieval-Augmented Generation as Data Structure Composition](../volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md). The §29.8 pipeline, piece by piece

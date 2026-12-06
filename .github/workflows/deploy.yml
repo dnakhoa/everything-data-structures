@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # full history, so the sitemap's lastmod dates are real
 
       - name: Install mdBook
         run: |
@@ -30,6 +32,9 @@ jobs:
 
       - name: Build
         run: mdbook build
+
+      - name: Search metadata, sitemap and llms.txt
+        run: python3 scripts/seo.py book
 
       - uses: actions/configure-pages@v5
 
