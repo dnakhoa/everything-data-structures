@@ -311,6 +311,127 @@ The software ideas are older and more exact. Virtual memory, which moves pages b
 
 The recent work is the application of those ideas to language models. Park and colleagues' Generative Agents (UIST 2023) introduced the memory stream with recency, importance, and relevance scoring, together with reflection. Packer and colleagues' MemGPT (2023) cast context management as operating-system paging, with the model calling functions to move data between tiers. What is new is the access function: a model that reads and writes memory through text. The structures it reads and writes are not new at all.
 
+## Exercises
+
+Difficulty: ★ check your understanding · ★★ apply it · ★★★ stretch.
+
+**36.1 ★ Trace the context window.** Create `ContextWindow(budget=30, pinned="System: be brief.")` from §36.2 and append four turns: `"a" * 20`, `"b" * 36`, `"c" * 28`, `"d" * 44`. (a) What do the turns cost under `tokens()`, and what are `turns`, `used` and `evicted` at the end? (b) Turn a was the user's task statement. Suppose it is moved into the pinned prefix instead, and treat token costs as additive. Replay the remaining three appends.
+
+<details>
+<summary>Solution</summary>
+
+(a) `tokens(text)` is `len(text) // 4 + 1`. The pinned string has 17 characters, so it costs 5. The turns cost 6, 10, 8 and 12.
+
+| Append | used after append | Evictions | used after |
+|--------|-------------------|-----------|------------|
+| a (6) | 11 | none | 11 |
+| b (10) | 21 | none | 21 |
+| c (8) | 29 | none | 29 |
+| d (12) | 41 | a (35), then b (25) | 25 |
+
+Final: `turns` = [c, d], `used` = 25, `evicted` = [a, b]. The task statement was the first thing to go.
+
+(b) The pinned cost becomes 5 + 6 = 11. Appending b gives 21 and c gives 29. Appending d gives 41, so b is evicted (31) and then c (23). Final: `turns` = [d], `used` = 23, `evicted` = [b, c]. The task survives, but the window now holds only one recent turn: pinning is paid for out of the budget for everything else.
+
+</details>
+
+**36.2 ★ Score the memory stream.** A `MemoryStream` (decay 0.995 per hour, equal weights) holds three memories, and the time is now = 100 hours. m1 has importance 2, was last accessed at hour 99, and has cosine 0.9 with the query. m2 has importance 9, last access 40, cosine 0.5. m3 has importance 5, last access 90, cosine 0.2. (a) Compute each normalized component and the total scores. Which two memories does `retrieve(k=2)` return? (b) Remove m1 and score m2 and m3 again. What happened to m3's recency?
+
+<details>
+<summary>Hint</summary>
+
+0.995¹⁰ ≈ 0.9511 and 0.995⁶⁰ ≈ 0.7403. Min-max normalization maps the smallest value in the candidate set to 0 and the largest to 1.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+(a) Raw recency is 0.995^(hours since access): m1 0.995¹ = 0.9950, m2 0.995⁶⁰ = 0.7403, m3 0.995¹⁰ = 0.9511.
+
+| | Recency | Importance | Relevance | Score |
+|---|---------|------------|-----------|-------|
+| m1 | (0.9950 − 0.7403) / 0.2547 = 1.000 | (2 − 2) / 7 = 0.000 | (0.9 − 0.2) / 0.7 = 1.000 | **2.00** |
+| m2 | 0.000 | 1.000 | 0.3 / 0.7 = 0.429 | **1.43** |
+| m3 | 0.2108 / 0.2547 = 0.828 | 3 / 7 = 0.429 | 0.000 | **1.26** |
+
+`retrieve` returns **m1 (2.00) and m2 (1.43)**, and sets both of their `last_access` to 100.
+
+(b) With only two candidates, each component is 1 for the larger value and 0 for the smaller. m2 gets recency 0, importance 1 and relevance 1, for **2.0**. m3 gets 1, 0 and 0, for **1.0**. m3's recency jumped from 0.83 to 1.0 although nothing about m3 changed. Min-max scores are relative to the candidate set, so the same memory scores differently depending on what it is compared with. This matters when candidates come from a vector index, as in Exercise 36.5.
+
+</details>
+
+**36.3 ★ Which tier answers it?** For each request, name the memory structure from §36.4 to §36.6 that should answer it, and the operation it performs: (a) "What time zone is the user in?" (b) "What did we try last Tuesday when the deploy failed?" (c) "Which of the user's services depend on the billing service?" (d) "Have I seen anything before that relates to rate limiting?" (e) "How do we roll back a release?"
+
+<details>
+<summary>Solution</summary>
+
+(a) **Key-value fact store**, an exact lookup of `user.timezone` in O(1). A vector search could return an outdated time zone.
+
+(b) **Episodic log**: binary-search the timestamps for last Tuesday, then filter or vector-search within that range.
+
+(c) **Knowledge graph**: a multi-hop traversal along typed `depends_on` edges. Similarity search cannot follow an edge twice.
+
+(d) **Vector index** over memory texts, the fuzzy recall it is good at.
+
+(e) **Procedural memory**: match the task against file descriptions in the index, then load the runbook's body on demand.
+
+</details>
+
+**36.4 ★★ Lossless merge, lossy summary.** An LSM-style fact store has two runs. The newer run holds {city: Melbourne (June), lang: Python (May), team: TOMBSTONE (July)}. The older run holds {city: Sydney (March), team: Payments (February), lang: Go (January)}. (a) What does a compaction into the bottom level produce? (b) A summarizer, given the raw events, produced "Lives in Melbourne, writes Python, works on the Payments team." Which LSM guarantee did it fail to keep, and what record would let you find and fix every summary with the same mistake?
+
+<details>
+<summary>Solution</summary>
+
+(a) For each key the newest version wins: city = Melbourne and lang = Python. The team tombstone hides Payments, and because this is the bottom level, nothing older can resurface, so the tombstone itself is dropped too. Result: **{city: Melbourne, lang: Python}**. It is fully determined, and anyone running the merge gets the same answer.
+
+(b) It broke **deletion semantics**: a tombstoned fact came back, because the summarizer merges by judgment, not by rule. It may have weighed the older event above the deletion, or it may have run before the deletion arrived. The fix is **lineage**: each summary records the IDs of the events it was built from. A reverse index from event ID to summaries then finds every summary that used the "team: Payments" event, and each one is regenerated without it.
+
+</details>
+
+**36.5 ★★ The candidate set changes the answer.** At scale, retrieval first takes the top 50 memories by vector relevance and only then rescores them with recency and importance. A memory "The deadline moved to Friday" was written an hour ago with importance 10, but it ranks 400th by relevance for the query "What should I work on today?" (a) Can it be retrieved? (b) Design a candidate set that fixes this, with the structure for each part and its cost per write.
+
+<details>
+<summary>Solution</summary>
+
+(a) **No.** It never enters the top 50, so its recency and importance are never looked at. The fast path silently changed the scoring rule from "best combined score" to "best combined score among the most similar."
+
+(b) Union three cheap sources, then rescore the union:
+
+- the top 50 by relevance, from the vector index (the existing ANN query);
+- the 20 most recent memories, from a **deque** capped at 20 (`append`, with the oldest falling off), O(1) per write;
+- the 20 most important memories, from a **min-heap** of size 20 keyed by importance. A new memory replaces the root if it beats it, O(log 20) per write.
+
+That is at most 90 candidates, so rescoring costs 90 similarity computations. The deadline memory now enters through both the recency deque and the importance heap. If importance also decays, the heap needs periodic rebuilding, because stored keys go stale.
+
+</details>
+
+**36.6 ★★ Two agents, one profile.** Two agents both read the user profile {city: Sydney, lang: Python} at version 7. Agent A writes back the whole document with city = Melbourne. Agent B then writes back the whole document with lang = Rust. (a) What does the store hold afterwards? (b) Show how compare-and-swap on the version number fixes it. (c) Would per-field last-writer-wins registers (a map CRDT) fix it? What if both agents had changed city?
+
+<details>
+<summary>Solution</summary>
+
+(a) {city: Sydney, lang: Rust}. B's write was based on version 7, so it put back the old city. A's update is **lost**.
+
+(b) Each write says "replace version 7 with version 8". A's write succeeds and the store moves to version 8. B's write says "replace version 7", finds version 8, and fails. B re-reads {Melbourne, Python} at version 8, applies lang = Rust, and writes version 9: **{Melbourne, Rust}**.
+
+(c) **Yes** for this case: each field is its own register, A's change touches only city and B's only lang, and the merge keeps both. If both changed city concurrently, last-writer-wins keeps one value by timestamp and silently drops the other. That is acceptable for a preference but not for a fact both agents had evidence for; there, keep both values (a multi-value register) and resolve the conflict explicitly.
+
+</details>
+
+**36.7 ★★★ The cost of forgetting.** An agent's memory has a raw log of 1 million events, 5,000 session summaries (each built from about 200 events), 250 weekly profiles (each built from about 20 session summaries), and one long-term profile built from all the weekly ones. A user asks the agent to forget one event. (a) Without lineage, what must be regenerated, and how many model calls does that take? (b) With lineage, what is the minimum, and what is the structure that finds it? (c) The fact had actually been repeated in three events in three different weeks. What is the worst case now, and how do you avoid regenerating anything twice?
+
+<details>
+<summary>Solution</summary>
+
+(a) Without lineage you cannot tell which summaries used the event, so to guarantee deletion you regenerate everything derived: 5,000 + 250 + 1 = **5,251 model calls**. Alternatively you give up on the guarantee.
+
+(b) With lineage, each derived record stores its sources, and a **reverse index** (source ID to the derived records that used it) turns the derivations into a DAG you can walk upward. The event feeds one session summary, which feeds one weekly profile, which feeds the long-term profile: **3 calls**. You also tombstone the event in the log and the vector index, and re-embed the regenerated summaries.
+
+(c) Three events feed three session summaries in three different weeks, so three weekly profiles, and one long-term profile: at most 3 + 3 + 1 = **7 calls**. Walk the DAG with BFS and a visited set ([Chapter 11](../volume-2/ch11-graphs-modeling-relationships.md)), and regenerate level by level (all affected sessions, then weeklies, then the long-term profile), so the shared long-term profile is regenerated once, after all its inputs are fixed, not three times.
+
+</details>
+
 ---
 
 ## Where this connects

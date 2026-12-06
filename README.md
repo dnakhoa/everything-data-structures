@@ -9,9 +9,11 @@ A complete, free book on data structures, from asymptotic analysis and pointer a
 
 **📖 Read it online: [dnakhoa.github.io/everything-data-structures](https://dnakhoa.github.io/everything-data-structures/)**
 
-Six volumes · 36 chapters · 4 appendices · ~110,000 words · Python, C, C++, Java and Go examples.
+Six volumes · 36 chapters · 4 appendices · ~270,000 words · 296 exercises with worked solutions · Python, C, C++, Java and Go examples.
 
 Written by [Ngoc Anh Khoa Doan](https://github.com/dnakhoa), with the editorial help of Claude.
+
+Also by the author: **[Frontier LLM Engineering](https://github.com/dnakhoa/frontier-llm-engineering)**: a free field guide to how frontier language models are actually built, with exercises and runnable labs.
 
 ---
 
@@ -21,7 +23,7 @@ Most data structure resources stop at red-black trees. This one keeps going, thr
 
 Volume VI pushes the same claim into AI engineering. **Agent memory, RAG and knowledge graphs are data structures in practice**: a vector database is a layered proximity graph plus a quantization codebook; RAG is an inverted index, a vector index, bitmaps and a top-k heap under a ranking function; a knowledge graph is a triple store with permutation indexes; and an LLM server keeps its KV cache in a page table and its shared prompts in a radix tree. The vocabulary is new. The structures are the ones this book has been building since Chapter 1.
 
-Every chapter covers the same ground: the idea, the invariants, the operations with complexity analysis, working code, real-world usage, and the historical context of who invented it and why.
+Every chapter covers the same ground: the idea, the invariants, the operations with complexity analysis, working code, real-world usage, and the historical context of who invented it and why. Every chapter then ends with an exercise set (★ check your understanding, ★★ apply it, ★★★ stretch), each with a folded worked solution and, for the harder ones, a hint.
 
 ---
 
@@ -54,7 +56,7 @@ The structures that actually come up, plus the judgment to pick between them.
 Track 1, then:
 
 - [Chapter 8: Self-Balancing Trees](src/volume-1/ch08-self-balancing-trees.md). AVL, red-black, splay, treaps
-- [Chapter 11: Graphs](src/volume-2/ch11-graphs-modeling-relationships.md). BFS/DFS, topological sort, MST, shortest paths, union-find
+- [Chapter 11: Graphs](src/volume-2/ch11-graphs-modeling-relationships.md). BFS/DFS, cycle detection, topological sort, strongly connected components, union-find, MST, Dijkstra, Bellman-Ford and Floyd-Warshall
 - [Chapter 13: String Data Structures](src/volume-2/ch13-string-data-structures.md). Tries, suffix arrays
 - [Chapter 14: Probabilistic Data Structures](src/volume-3/ch14-probabilistic-data-structures.md). Bloom filters come up constantly
 - [Chapter 25: Complete Selection Guide](src/volume-4/ch25-complete-selection-guide-and-complexity-reference.md). The decision matrix

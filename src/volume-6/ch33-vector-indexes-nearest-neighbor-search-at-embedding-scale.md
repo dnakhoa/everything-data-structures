@@ -333,6 +333,149 @@ Yury Malkov and Dmitry Yashunin posted HNSW to arXiv in 2016 and published it in
 
 The arrival of large embedding models turned these from specialist research structures into infrastructure within a few years, a clean instance of [Chapter 19](../volume-3/ch19-emerging-and-specialized-structures.md)'s observation that structures succeed when a workload shift creates a genuinely new query type.
 
+## Exercises
+
+Difficulty: ★ check your understanding · ★★ apply it · ★★★ stretch.
+
+**33.1 ★ Three metrics, one ranking.** (a) Show that for unit vectors, ‖a − b‖² = 2 − 2(a·b). (b) Take the query q = (1, 0) and two unnormalized database vectors a = (1, 0) and b = (3, 3). Which is nearer by squared L2, and which by inner product? (c) Normalize all three vectors and rank again.
+
+<details>
+<summary>Solution</summary>
+
+(a) Expand: ‖a − b‖² = ‖a‖² + ‖b‖² − 2(a·b) = 1 + 1 − 2(a·b). Smaller distance means larger a·b, and for unit vectors a·b is the cosine, so all three orderings agree.
+
+(b) Squared L2: ‖q − a‖² = 0 and ‖q − b‖² = 2² + 3² = 13, so **a** is nearer. Inner product: q·a = 1 and q·b = 3, so **b** wins. The long vector b "beats" a vector identical to the query, which is the MIPS behavior of §33.2.
+
+(c) Normalized, a stays (1, 0) and b becomes (0.707, 0.707). Now q·a = 1 and q·b = 0.707, and squared L2 gives 0 against 2 − 2(0.707) = 0.586. All three metrics pick **a**.
+
+</details>
+
+**33.2 ★ PQ memory arithmetic.** You store 50 million 1,024-dimensional float32 embeddings. (a) How much memory does a flat index need? (b) With product quantization at m = 64 sub-vectors and 8 bits per code, how large are the codes, the compression ratio, and the codebooks? (c) How large is the ADC lookup table for one query, and how many operations does one approximate distance cost compared with an exact one?
+
+<details>
+<summary>Solution</summary>
+
+(a) 50 × 10⁶ × 1,024 × 4 bytes = 204.8 × 10⁹ bytes, about **205 GB**.
+
+(b) Each vector becomes 64 one-byte codes: 64 × 50 × 10⁶ = **3.2 GB**. The ratio is 4,096 / 64 = **64×**. Each sub-vector has 1,024 / 64 = 16 dimensions, so the codebooks hold 64 × 256 × 16 floats = 262,144 floats × 4 bytes = **1 MiB**, negligible.
+
+(c) The table holds m × 256 = 16,384 floats = **64 KiB**, and building it costs 256 × 1,024 = 262,144 multiply-adds, the same as 256 exact distances. After that, one approximate distance is **64 lookups and additions**, against 1,024 multiply-adds for an exact one.
+
+</details>
+
+**33.3 ★ How tall is an HNSW graph?** An HNSW index holds n = 10 million vectors with M = 32, so P(level ≥ l) = 32⁻ˡ. (a) How many nodes do you expect on layers 1 to 5 and above? What will the top layer usually be? (b) Estimate the memory for links on layer 0 (2M four-byte links per node) and on all upper layers together, and compare both with the float32 vectors at d = 768.
+
+<details>
+<summary>Solution</summary>
+
+(a) The expected count at level ≥ l is n / 32ˡ:
+
+| Level ≥ | Expected nodes |
+|---------|----------------|
+| 1 | 312,500 |
+| 2 | 9,766 |
+| 3 | 305 |
+| 4 | 9.5 |
+| 5 | 0.30 |
+
+The top layer is usually **4**. The chance that some node reaches layer 5 is 1 − e^(−0.30), about 26%. This matches log₃₂(10⁷) ≈ 4.65.
+
+(b) Layer 0: 2 × 32 × 4 = 256 bytes per node, so 10⁷ × 256 = **2.56 GB**. Upper layers: the expected number of upper-layer memberships is 312,500 + 9,766 + 305 + 10 ≈ 322,581 (n / 31). Each holds M = 32 links of 4 bytes, so 322,581 × 128 ≈ **41 MB**. The vectors take 10⁷ × 768 × 4 = 30.7 GB. The hierarchy itself is almost free; the bottom layer's links add about 8%, and the vectors dominate.
+
+</details>
+
+**33.4 ★ Recall by hand.** Three queries with k = 5. Query 1: the exact top 5 is {4, 9, 12, 20, 33} and the ANN index returned [9, 4, 21, 12, 50]. Query 2: exact {1, 2, 3, 4, 5}, returned [1, 2, 3, 4, 5]. Query 3: exact {7, 8, 10, 11, 13}, returned [7, 13, 99, 98, 8]. Compute recall@5 per query and overall. Does it matter that query 1 returned 9 before 4?
+
+<details>
+<summary>Solution</summary>
+
+Query 1 found 9, 4 and 12: 3/5 = 0.6. Query 2: 5/5 = 1.0. Query 3 found 7, 13 and 8: 3/5 = 0.6. Overall, as `recall_at_k` in §33.6 computes it, the total hits divided by k × queries: (3 + 5 + 3) / 15 = **0.733**.
+
+Order does not matter. recall@k is a set intersection, so swapping 9 and 4 costs nothing. If the order within the top k matters to you, rerank with exact distances (as IVF-PQ does) or use a rank-aware metric.
+
+</details>
+
+**33.5 ★★ IVF probe cost.** An IVF-Flat index holds n = 20 million 768-dimensional vectors in nlist = 4,096 lists, searched with nprobe = 16. (a) What fraction of the data does one query scan, and how many distance computations does it make, counting the coarse quantizer? How does that compare with a flat scan? (b) After months of drift, one list holds 1 million vectors. What does a query that probes it cost?
+
+<details>
+<summary>Hint</summary>
+
+The coarse quantizer compares the query with every centroid before any list is scanned.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+(a) The average list holds 20 × 10⁶ / 4,096 ≈ 4,883 vectors. Scanning 16 lists is 16 / 4,096 = **0.39%** of the data, about 78,125 vectors. With the 4,096 centroid distances, that is **82,221 distance computations** (63 million multiply-adds at d = 768), against 20 million for a flat scan: about **243× fewer**.
+
+(b) The big list alone is 1,000,000 vectors. Add about 15 ordinary lists (about 70,000 vectors) and the 4,096 centroids, and the query makes roughly **1.07 million** distance computations, **13×** the balanced cost. Queries that land in that region of space suddenly get slow, which is how drift shows up before recall does. The fix is to retrain the centroids and reassign the vectors.
+
+</details>
+
+**33.6 ★★ Post-filter or pre-filter?** A 10-million-vector index (d = 768, float32) serves top-10 queries with a filter. For selectivities s = 0.2, s = 0.01 and s = 0.0005, compute (a) how many ANN candidates post-filtering must retrieve to expect 10 survivors, and (b) how much work a pre-filtered flat scan does. Which strategy would you pick for each?
+
+<details>
+<summary>Solution</summary>
+
+| s | Post-filter k′ = k/s | Pre-filter set s·n | Flat scan work |
+|---|----------------------|--------------------|----------------|
+| 0.2 | 50 | 2,000,000 vectors | 1.54 × 10⁹ multiply-adds, 6.1 GB read |
+| 0.01 | 1,000 | 100,000 vectors | 7.7 × 10⁷ multiply-adds, 307 MB read |
+| 0.0005 | 20,000 | 5,000 vectors | 3.8 × 10⁶ multiply-adds, 15 MB read |
+
+- **s = 0.2:** post-filter. Fifty candidates is an ordinary efSearch; a flat scan of 2 million vectors is far too slow.
+- **s = 0.01:** the crossover. A thousand candidates strains a graph index, and 300 MB per query strains a flat scan (an int8 copy cuts it to 77 MB). Measure both. This is the region where systems estimate selectivity and switch at a threshold.
+- **s = 0.0005:** pre-filter and scan. It is exact and cheap, while post-filtering would need 20,000 candidates and in practice return too few results.
+
+</details>
+
+**33.7 ★★ Islands in the graph.** Twelve points sit on a line at positions 0 to 11. The proximity graph links each point to its neighbors at distance 1 (i − 1 and i + 1). The filter passes only points {0, 1, 2, 9, 10, 11}. A search enters at point 0 with a query at position 10 and k = 3. (a) What does a traversal that refuses to step onto failing nodes return, and what is its recall? (b) What does "traverse failing nodes but never return them" return, and at what cost? (c) If each point also linked to i ± 2, would the strict traversal recover?
+
+<details>
+<summary>Solution</summary>
+
+(a) The induced subgraph of passing nodes has two components, {0, 1, 2} and {9, 10, 11}, with no edge between them. The walk starts at 0, can reach only 1 and 2, and returns **[2, 1, 0]**. The true top 3 is {9, 10, 11}, so recall is **0**, and nothing signals an error: the search returned three valid, filter-passing results.
+
+(b) Stepping through 3 to 8 without returning them, the walk reaches 9, 10 and 11 and returns **[10, 9, 11]** (or 11 before 9, a tie), with recall 1. The cost is the six failing nodes it had to evaluate. When most of the graph fails the filter, most of the work is spent on nodes it will throw away.
+
+(c) **No.** With links of reach 2, a gap of failing nodes stays connected only if it is shorter than 2. The gap 3..8 is six nodes long, so the passing nodes are still two islands. A selective filter creates long gaps, and no fixed degree bridges all of them, which is why Filtered-DiskANN adds edges per filter value at build time.
+
+</details>
+
+**33.8 ★★★ Choose an index for a budget.** You must serve 300 million 1,024-dimensional embeddings from one server with 256 GB of RAM and a 4 TB NVMe SSD, at recall@10 ≥ 0.95 and p99 latency under 20 ms. About 1% of the vectors change every day. Work out which designs from §33.11 fit, and recommend one.
+
+<details>
+<summary>Hint</summary>
+
+Compute the RAM footprint of each design first. For DiskANN, check whether one node's record (vector plus neighbor list) still fits in a 4 KB block.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+RAM footprints at n = 3 × 10⁸:
+
+| Design | Bytes per vector | Total | Fits in 256 GB? |
+|--------|------------------|-------|-----------------|
+| Flat or HNSW, float32 | 4,096 (+ 128 of links for HNSW, M = 16) | 1.23 TB (+ 38 GB) | No |
+| int8 scalar | 1,024 | 307 GB | No |
+| Binary | 128 | 38.4 GB | Yes, as a first pass |
+| PQ, m = 64 | 64 | 19.2 GB | Yes |
+
+Everything at full or int8 precision is out, so the answer must keep compressed codes in RAM and full vectors on the SSD.
+
+- **DiskANN:** 19.2 GB of PQ codes in RAM. On disk, a float32 record is 4,096 + 64 × 4 = 4,352 bytes for R = 64 neighbors, just over one 4 KB block, so every hop would cost two reads. Storing the disk copy as float16 gives 2,048 + 256 = 2,304 bytes, one block per hop, and 300M × 4 KB = 1.23 TB on the SSD. This is the strongest fit for recall and latency.
+- **IVF-PQ with SSD rerank:** 19.2 GB of codes in RAM, then re-rank a few hundred candidates with full vectors read from the SSD. It is simpler and takes inserts easily, but needs a large nprobe and a deep rerank to reach 0.95.
+- **Binary plus rescore:** 38.4 GB in RAM, oversample 4 to 10 times and rescore from the SSD. It fits, but whether it reaches 0.95 depends entirely on the embedding model, so you would have to measure it.
+
+Updates: 1% a day is 3 million vectors, about 35 per second. That rules out rebuilding a monolithic DiskANN graph and points to a streaming variant or the segmented design of Chapter 34: a small in-memory index for fresh vectors, sealed segments, and periodic merges.
+
+Recommendation: DiskANN (float16 records on SSD, PQ codes in RAM) behind a segmented write path, with flat search over the newest vectors. IVF-PQ with rerank is a defensible alternative if operational simplicity matters more than the last few points of recall.
+
+</details>
+
 ---
 
 ## Where this connects

@@ -1,50 +1,50 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 310" role="img" aria-label="Four triples stored in SPO, POS and OSP sorted orders, with the range each index answers" style="max-width:100%;height:auto;color:inherit">
   <style>
-    .n    { fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .8; }
-    .on   { fill: #3b82f6; fill-opacity: .16; stroke: #3b82f6; stroke-width: 2; }
-    .t    { fill: currentColor; font: 11px ui-monospace, monospace; }
-    .kk   { fill: #3b82f6; font-weight: 700; }
-    .h    { fill: currentColor; font: 600 12px system-ui, sans-serif; }
-    .q    { fill: #ef4444; font: 600 11px ui-monospace, monospace; }
-    .lv   { fill: currentColor; font: 11px system-ui, sans-serif; opacity: .6; }
-    .cap  { fill: currentColor; font: 600 13px system-ui, sans-serif; }
-    .note { fill: currentColor; font: 11px system-ui, sans-serif; opacity: .72; }
+    .triple-indexes-n    { fill: none; stroke: currentColor; stroke-width: 1.4; opacity: .8; }
+    .triple-indexes-on   { fill: #3b82f6; fill-opacity: .16; stroke: #3b82f6; stroke-width: 2; }
+    .triple-indexes-t    { fill: currentColor; font: 11px ui-monospace, monospace; }
+    .triple-indexes-kk   { fill: #3b82f6; font-weight: 700; }
+    .triple-indexes-h    { fill: currentColor; font: 600 12px system-ui, sans-serif; }
+    .triple-indexes-q    { fill: #ef4444; font: 600 11px ui-monospace, monospace; }
+    .triple-indexes-lv   { fill: currentColor; font: 11px system-ui, sans-serif; opacity: .6; }
+    .triple-indexes-cap  { fill: currentColor; font: 600 13px system-ui, sans-serif; }
+    .triple-indexes-note { fill: currentColor; font: 11px system-ui, sans-serif; opacity: .72; }
   </style>
-  <text class="cap" x="16" y="24">Four triples, three sorted copies</text>
+  <text class="triple-indexes-cap" x="16" y="24">Four triples, three sorted copies</text>
   <!-- column headers -->
-  <text class="h" x="16"  y="56">Triples (insertion order)</text>
-  <text class="h" x="206" y="56">SPO index (s, p, o)</text>
-  <text class="h" x="396" y="56">POS index (p, o, s)</text>
-  <text class="h" x="586" y="56">OSP index (o, s, p)</text>
+  <text class="triple-indexes-h" x="16"  y="56">Triples (insertion order)</text>
+  <text class="triple-indexes-h" x="206" y="56">SPO index (s, p, o)</text>
+  <text class="triple-indexes-h" x="396" y="56">POS index (p, o, s)</text>
+  <text class="triple-indexes-h" x="586" y="56">OSP index (o, s, p)</text>
   <!-- column 1: raw triples -->
-  <rect class="n" x="16" y="70"  width="180" height="26"/><text class="t" x="24" y="87">ada born_in london</text>
-  <rect class="n" x="16" y="100" width="180" height="26"/><text class="t" x="24" y="117">babbage born_in london</text>
-  <rect class="n" x="16" y="130" width="180" height="26"/><text class="t" x="24" y="147">ada worked_with babbage</text>
-  <rect class="n" x="16" y="160" width="180" height="26"/><text class="t" x="24" y="177">london located_in england</text>
+  <rect class="triple-indexes-n" x="16" y="70"  width="180" height="26"/><text class="triple-indexes-t" x="24" y="87">ada born_in london</text>
+  <rect class="triple-indexes-n" x="16" y="100" width="180" height="26"/><text class="triple-indexes-t" x="24" y="117">babbage born_in london</text>
+  <rect class="triple-indexes-n" x="16" y="130" width="180" height="26"/><text class="triple-indexes-t" x="24" y="147">ada worked_with babbage</text>
+  <rect class="triple-indexes-n" x="16" y="160" width="180" height="26"/><text class="triple-indexes-t" x="24" y="177">london located_in england</text>
   <!-- column 2: SPO, rows 1-2 answer (ada ? ?) -->
-  <rect class="on" x="206" y="70"  width="180" height="26"/><text class="t" x="214" y="87"><tspan class="kk">ada</tspan> born_in london</text>
-  <rect class="on" x="206" y="100" width="180" height="26"/><text class="t" x="214" y="117"><tspan class="kk">ada</tspan> worked_with babbage</text>
-  <rect class="n"  x="206" y="130" width="180" height="26"/><text class="t" x="214" y="147"><tspan class="kk">babbage</tspan> born_in london</text>
-  <rect class="n"  x="206" y="160" width="180" height="26"/><text class="t" x="214" y="177"><tspan class="kk">london</tspan> located_in england</text>
+  <rect class="triple-indexes-on" x="206" y="70"  width="180" height="26"/><text class="triple-indexes-t" x="214" y="87"><tspan class="triple-indexes-kk">ada</tspan> born_in london</text>
+  <rect class="triple-indexes-on" x="206" y="100" width="180" height="26"/><text class="triple-indexes-t" x="214" y="117"><tspan class="triple-indexes-kk">ada</tspan> worked_with babbage</text>
+  <rect class="triple-indexes-n"  x="206" y="130" width="180" height="26"/><text class="triple-indexes-t" x="214" y="147"><tspan class="triple-indexes-kk">babbage</tspan> born_in london</text>
+  <rect class="triple-indexes-n"  x="206" y="160" width="180" height="26"/><text class="triple-indexes-t" x="214" y="177"><tspan class="triple-indexes-kk">london</tspan> located_in england</text>
   <!-- column 3: POS, rows 1-2 answer (? born_in london) -->
-  <rect class="on" x="396" y="70"  width="180" height="26"/><text class="t" x="404" y="87"><tspan class="kk">born_in</tspan> london ada</text>
-  <rect class="on" x="396" y="100" width="180" height="26"/><text class="t" x="404" y="117"><tspan class="kk">born_in</tspan> london babbage</text>
-  <rect class="n"  x="396" y="130" width="180" height="26"/><text class="t" x="404" y="147"><tspan class="kk">located_in</tspan> england london</text>
-  <rect class="n"  x="396" y="160" width="180" height="26"/><text class="t" x="404" y="177"><tspan class="kk">worked_with</tspan> babbage ada</text>
+  <rect class="triple-indexes-on" x="396" y="70"  width="180" height="26"/><text class="triple-indexes-t" x="404" y="87"><tspan class="triple-indexes-kk">born_in</tspan> london ada</text>
+  <rect class="triple-indexes-on" x="396" y="100" width="180" height="26"/><text class="triple-indexes-t" x="404" y="117"><tspan class="triple-indexes-kk">born_in</tspan> london babbage</text>
+  <rect class="triple-indexes-n"  x="396" y="130" width="180" height="26"/><text class="triple-indexes-t" x="404" y="147"><tspan class="triple-indexes-kk">located_in</tspan> england london</text>
+  <rect class="triple-indexes-n"  x="396" y="160" width="180" height="26"/><text class="triple-indexes-t" x="404" y="177"><tspan class="triple-indexes-kk">worked_with</tspan> babbage ada</text>
   <!-- column 4: OSP, rows 3-4 answer (? ? london) -->
-  <rect class="n"  x="586" y="70"  width="180" height="26"/><text class="t" x="594" y="87"><tspan class="kk">babbage</tspan> ada worked_with</text>
-  <rect class="n"  x="586" y="100" width="180" height="26"/><text class="t" x="594" y="117"><tspan class="kk">england</tspan> london located_in</text>
-  <rect class="on" x="586" y="130" width="180" height="26"/><text class="t" x="594" y="147"><tspan class="kk">london</tspan> ada born_in</text>
-  <rect class="on" x="586" y="160" width="180" height="26"/><text class="t" x="594" y="177"><tspan class="kk">london</tspan> babbage born_in</text>
+  <rect class="triple-indexes-n"  x="586" y="70"  width="180" height="26"/><text class="triple-indexes-t" x="594" y="87"><tspan class="triple-indexes-kk">babbage</tspan> ada worked_with</text>
+  <rect class="triple-indexes-n"  x="586" y="100" width="180" height="26"/><text class="triple-indexes-t" x="594" y="117"><tspan class="triple-indexes-kk">england</tspan> london located_in</text>
+  <rect class="triple-indexes-on" x="586" y="130" width="180" height="26"/><text class="triple-indexes-t" x="594" y="147"><tspan class="triple-indexes-kk">london</tspan> ada born_in</text>
+  <rect class="triple-indexes-on" x="586" y="160" width="180" height="26"/><text class="triple-indexes-t" x="594" y="177"><tspan class="triple-indexes-kk">london</tspan> babbage born_in</text>
   <!-- query labels -->
-  <text class="lv" x="16"  y="208">each triple is stored once per index</text>
-  <text class="q"  x="206" y="208">(ada ? ?)</text>
-  <text class="lv" x="206" y="224">bound prefix: s</text>
-  <text class="q"  x="396" y="208">(? born_in london)</text>
-  <text class="lv" x="396" y="224">bound prefix: p, o</text>
-  <text class="q"  x="586" y="208">(? ? london)</text>
-  <text class="lv" x="586" y="224">bound prefix: o</text>
-  <text class="note" x="16" y="256">Same set, three sort orders. A pattern whose bound terms are a prefix of some order is one contiguous range: seek, then scan.</text>
-  <text class="note" x="16" y="274">SPO, POS and OSP cover all eight patterns. All six orders (the Hexastore) also return every result</text>
-  <text class="note" x="16" y="292">already sorted on either free term, ready for merge joins, at up to double the space.</text>
+  <text class="triple-indexes-lv" x="16"  y="208">each triple is stored once per index</text>
+  <text class="triple-indexes-q"  x="206" y="208">(ada ? ?)</text>
+  <text class="triple-indexes-lv" x="206" y="224">bound prefix: s</text>
+  <text class="triple-indexes-q"  x="396" y="208">(? born_in london)</text>
+  <text class="triple-indexes-lv" x="396" y="224">bound prefix: p, o</text>
+  <text class="triple-indexes-q"  x="586" y="208">(? ? london)</text>
+  <text class="triple-indexes-lv" x="586" y="224">bound prefix: o</text>
+  <text class="triple-indexes-note" x="16" y="256">Same set, three sort orders. A pattern whose bound terms are a prefix of some order is one contiguous range: seek, then scan.</text>
+  <text class="triple-indexes-note" x="16" y="274">SPO, POS and OSP cover all eight patterns. All six orders (the Hexastore) also return every result</text>
+  <text class="triple-indexes-note" x="16" y="292">already sorted on either free term, ready for merge joins, at up to double the space.</text>
 </svg>

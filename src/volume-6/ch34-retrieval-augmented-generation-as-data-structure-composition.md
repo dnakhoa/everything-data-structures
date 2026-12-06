@@ -350,6 +350,183 @@ Gordon Cormack, Charles Clarke and Stefan Büttcher introduced Reciprocal Rank F
 
 The term "retrieval-augmented generation" comes from Patrick Lewis and colleagues at Facebook AI Research, University College London and New York University, "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks" (NeurIPS 2020). Their system paired a dense passage retriever, searching about 21 million 100-word Wikipedia passages through a FAISS index, with a BART sequence-to-sequence generator, and fine-tuned the retriever's query encoder and the generator together. Today's production pattern mostly keeps the retriever and the generator separate and adds the lexical index, filters, reranker and segment log described here, but the composition, a learned model consulting an external data structure at query time, is theirs.
 
+## Exercises
+
+Difficulty: ★ check your understanding · ★★ apply it · ★★★ stretch.
+
+**34.1 ★ BM25 by hand.** A corpus has three chunks: d1 = "error e1047 payment timeout", d2 = "payment failed payment retry", d3 = "reset password". Using the `BM25Index` of §34.3 (k1 = 1.2, b = 0.75, Lucene's IDF, natural log), score the query "payment e1047" against each chunk. How much does the second occurrence of "payment" in d2 add?
+
+<details>
+<summary>Hint</summary>
+
+N = 3 and avgdl = (4 + 4 + 2) / 3. Both d1 and d2 have length 4, so they share one length-normalization factor.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+IDF, with log(1 + (N − df + 0.5) / (df + 0.5)):
+
+- payment (df = 2): log(1 + 1.5 / 2.5) = log 1.6 = 0.4700
+- e1047 (df = 1): log(1 + 2.5 / 1.5) = log 2.667 = 0.9808
+
+Length normalization for a 4-token chunk: avgdl = 3.333, so norm = 1 − 0.75 + 0.75 × 4 / 3.333 = 0.25 + 0.9 = 1.15, and k1 × norm = 1.38.
+
+Term-frequency factor tf × (k1 + 1) / (tf + 1.38): for tf = 1, 2.2 / 2.38 = 0.9244; for tf = 2, 4.4 / 3.38 = 1.3018.
+
+- d1: (0.4700 + 0.9808) × 0.9244 = **1.341**
+- d2: 0.4700 × 1.3018 = **0.612** (e1047 does not occur)
+- d3: **0**
+
+The second "payment" raised d2's factor from 0.924 to 1.302, an increase of 41%, not 100%. That is k1's saturation. And the rare term wins: d1 ranks first because e1047 occurs in one chunk only.
+
+</details>
+
+**34.2 ★ Reciprocal Rank Fusion by hand.** The lexical retriever returns [d3, d1, d7, d2] and the vector retriever returns [d1, d5, d3, d8]. (a) Fuse them with RRF at k = 60 and give the final order. (b) Compare a document ranked first by one retriever only with one ranked second and third by both, at k = 60 and at k = 0.
+
+<details>
+<summary>Solution</summary>
+
+(a) Score = Σ 1/(60 + rank):
+
+| Doc | Lexical | Vector | Score |
+|-----|---------|--------|-------|
+| d1 | 1/62 | 1/61 | 0.03252 |
+| d3 | 1/61 | 1/63 | 0.03227 |
+| d5 | | 1/62 | 0.01613 |
+| d7 | 1/63 | | 0.01587 |
+| d2 | 1/64 | | 0.01563 |
+| d8 | | 1/64 | 0.01563 |
+
+Order: **d1, d3, d5, d7, then d2 and d8 tied.** The two documents both retrievers found lead by a factor of two.
+
+(b) At k = 60, first place in one list scores 1/61 = 0.0164, while second and third in both score 1/62 + 1/63 = 0.0320, so agreement wins clearly. At k = 0, the scores are 1/1 = 1.0 against 1/2 + 1/3 = 0.833, so a single first place wins. The constant is what turns "found by both" into the dominant signal.
+
+</details>
+
+**34.3 ★ Pick the Roaring container.** For each set of 32-bit chunk IDs, which Roaring container(s) hold it, and roughly how many bytes do they take? (a) IDs 0 to 9,999. (b) 3,000 IDs scattered between 65,536 and 131,071. (c) Every even ID from 0 to 65,534.
+
+<details>
+<summary>Solution</summary>
+
+The high 16 bits choose the container; the low 16 bits are stored inside it.
+
+(a) All 10,000 IDs have high bits 0, so they share one container. That is more than 4,096 values, so an array would cost 20,000 bytes and a bitmap 8 KB, but the set is one run, so a **run container** stores it as a single (start, length) pair: about 4 bytes plus a small header.
+
+(b) All have high bits 1 (65,536 to 131,071 is exactly that range). 3,000 ≤ 4,096, so a **sorted array** of 16-bit values: 3,000 × 2 = **6,000 bytes**.
+
+(c) 32,768 values in container 0, every other one. An array would take 65,536 bytes; runs would take 32,768 one-element runs (about 128 KB); a **bitmap** takes **8,192 bytes**. Alternating bits are the bitmap's best case.
+
+</details>
+
+**34.4 ★★ Filter with bitmaps.** Eight chunks, with bit i standing for chunk i and written chunk 0 first: tenant=acme is `11010110`, lang=en is `10110011`, and the tombstone bitmap of deleted chunks is `00010010`. (a) Compute acme AND en AND NOT deleted. (b) The ANN index returned candidates [6, 3, 0, 5]. What survives `keep_allowed`? (c) With 100 million chunks and uncompressed bitmaps, how many 64-bit word operations does each AND take?
+
+<details>
+<summary>Solution</summary>
+
+(a)
+
+```
+acme          1 1 0 1 0 1 1 0
+en            1 0 1 1 0 0 1 1
+acme AND en   1 0 0 1 0 0 1 0
+NOT deleted   1 1 1 0 1 1 0 1
+result        1 0 0 0 0 0 0 0
+```
+
+Only **chunk 0** passes. Chunks 3 and 6 matched both attributes but are tombstoned.
+
+(b) Testing each candidate's bit keeps **[0]**: 6 and 3 are deleted, and 5 is not in English.
+
+(c) 10⁸ / 64 = **1,562,500 words** per AND (and the same for the NOT), so this query costs about 4.7 million word operations: fast, but proportional to the corpus, not to the result. Roaring would skip the containers where either side is empty.
+
+</details>
+
+**34.5 ★★ Tombstones and compaction.** Run this against the `SegmentedVectorStore` of §34.7:
+
+```python
+store = SegmentedVectorStore(memtable_limit=2)
+store.upsert("a", [0.0])
+store.upsert("b", [1.0])
+store.upsert("c", [2.0])
+store.delete("a")
+store.upsert("b", [3.0])
+store.upsert("d", [4.0])
+store.compact()
+```
+
+(a) Before `compact()`, list the segments, the memtable, the `live` map, and which stored records are garbage. (b) What does `compact()` leave behind?
+
+<details>
+<summary>Solution</summary>
+
+(a) Tracing with `seq`:
+
+- `a` gets seq 1 and `b` seq 2. The memtable reaches 2 records and is sealed as segment 0 = {a: 1, b: 2}.
+- `c` gets seq 3, into a fresh memtable.
+- `delete("a")` removes `a` from `live`. Nothing in segment 0 changes.
+- `b` again gets seq 4. The memtable {c: 3, b: 4} is full and is sealed as segment 1.
+- `d` gets seq 5, in the memtable.
+
+State: segments = [{a: 1, b: 2}, {c: 3, b: 4}], memtable = {d: 5}, live = {b: 4, c: 3, d: 5}. Five records are stored and **two are garbage**: a@1 (deleted) and b@2 (superseded by b@4). Both still take memory, and in a real system both still sit in segment 0's graph, where a search must step over them.
+
+(b) `compact()` keeps only the visible records from the segments: segments = [{c: 3, b: 4}]. The memtable {d: 5} is untouched, because compaction merges sealed segments, not the write buffer. Three records remain, all live, and in a real system segment 0's index is gone and one rebuilt index covers the merged segment.
+
+</details>
+
+**34.6 ★★ Size the reranker budget.** On 200 labeled questions, the first relevant chunk's rank after fusion was: within the top 10 for 120 questions, 11 to 50 for 50, 51 to 100 for 18, 101 to 200 for 8, and below 200 for 4. The cross-encoder costs 0.5 ms per candidate. For B = 10, 50, 100 and 200, what fraction of questions can the reranker possibly answer, and what does reranking cost? Which B fits a 60 ms reranking budget, and what should you do about the rest?
+
+<details>
+<summary>Solution</summary>
+
+| B | Questions with a relevant chunk inside B | Ceiling | Rerank time |
+|---|------------------------------------------|---------|-------------|
+| 10 | 120 | 60% | 5 ms |
+| 50 | 170 | 85% | 25 ms |
+| 100 | 188 | 94% | 50 ms |
+| 200 | 196 | 98% | 100 ms |
+
+**B = 100** is the largest budget that fits 60 ms, and it caps answerable questions at 94%. No reranker, however good, can recover the other 6%, because it never sees their relevant chunks. The 2% below rank 200 are a first-stage problem (chunking, embeddings, or a missing lexical match), so measure stage recall again after fixing those, not after raising B.
+
+</details>
+
+**34.7 ★★ Set the semantic cache threshold.** Eight new questions each find their nearest cached question at these cosine similarities, labeled by whether the cached answer is actually correct for the new question: 0.97 yes, 0.95 yes, 0.94 no, 0.92 yes, 0.90 no, 0.88 yes, 0.85 no, 0.80 yes. A miss costs 1 unit (one LLM call); a hit with the right answer costs 0; a false hit costs 50 units (a wrong answer reaches a customer). Find the best threshold among 0.98, 0.95, 0.92 and 0.80, and its saving over having no cache.
+
+<details>
+<summary>Solution</summary>
+
+A question hits when its similarity is at least the threshold.
+
+| Threshold | Correct hits | False hits | Misses | Cost |
+|-----------|--------------|------------|--------|------|
+| 0.98 | 0 | 0 | 8 | 8 |
+| 0.95 | 2 | 0 | 6 | 6 |
+| 0.92 | 3 | 1 (0.94) | 4 | 54 |
+| 0.80 | 5 | 3 | 0 | 150 |
+
+The best threshold is **0.95**, at 6 units against 8 with no cache: a 25% saving. Lowering it to 0.92 catches one more duplicate but lets in the 0.94 pair ("cancel my order" against "cancel my subscription"), and one false hit wipes out fifty correct ones. Because the error costs are this lopsided, the threshold sits just above the highest-similarity wrong pair you have observed, which is why it must be measured on real query pairs.
+
+</details>
+
+**34.8 ★★★ Design for 5,000 tenants.** A shared corpus of 200 million chunks (d = 768) belongs to 5,000 tenants. The 10 largest tenants own 60% of the chunks between them; the other 4,990 share the remaining 40%, and the median tenant owns 5,000 chunks. (a) What happens to a median tenant's top-10 query on one shared HNSW index with a tenant filter? (b) What does a flat scan of that tenant's chunks cost? (c) Propose a layout, with a rule for when a tenant gets its own index.
+
+<details>
+<summary>Solution</summary>
+
+(a) Selectivity is 5,000 / (2 × 10⁸) = 0.000025. Post-filtering needs k/s = **400,000** candidates for 10 survivors, which is impossible at any normal efSearch. Filtering inside the traversal walks a graph in which the tenant's nodes are scattered islands (§33.9). Recall collapses with no error, and only for small tenants.
+
+(b) 5,000 × 768 = **3.84 million multiply-adds** over 15 MB of float32 data: well under a millisecond's worth of arithmetic on one core, and exact.
+
+(c) A hybrid:
+
+- **Large tenants** (the 10 that hold 60%, about 12 million chunks each): each gets its own segmented HNSW index, so a query has no filter on its hot path and a tenant's data can be deleted by dropping its files.
+- **Small tenants:** store chunks partitioned by tenant (sorted by tenant ID, or one small segment per tenant), and answer every query with an exact flat scan of that partition.
+- **The rule:** switch a tenant to its own ANN index when a flat scan stops fitting the latency budget, for example above about 100,000 chunks (77 million multiply-adds, a few milliseconds with SIMD). Tenants are migrated as they cross the threshold, which is the "two code paths" cost from §34.9.
+- **Everywhere:** the tenant ID goes into every cache key and every bitmap test, and isolation is enforced by routing, not by a filter someone might forget.
+
+</details>
+
 ---
 
 ## Where this connects

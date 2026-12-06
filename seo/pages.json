@@ -2,7 +2,7 @@
   "_comment": "Per-page search metadata, applied after `mdbook build` by scripts/seo.py. Keys are output paths. `title` replaces the <title> (the site name is appended); `description` replaces the meta description (aim for 120-160 characters). Pages missing here fall back to their H1 and first paragraph.",
   "index.html": {
     "title": "Everything Data Structures: A Free Book from Big-O to AI Systems",
-    "description": "A free book on data structures, from Big-O and arrays to B-trees, CRDTs, vector indexes, RAG, knowledge graphs and the LLM KV cache, with working code.",
+    "description": "A free book on data structures with worked exercises, from Big-O and B-trees to CRDTs, vector indexes, RAG, knowledge graphs and the LLM KV cache.",
     "no_suffix": true
   },
   "introduction.html": {
@@ -18,8 +18,8 @@
     "description": "Asymptotic notation, common complexity classes, amortized analysis, the RAM model versus real hardware costs, and comparison lower bounds, explained with examples."
   },
   "volume-1/ch02-primitive-types-and-memory-organization.html": {
-    "title": "Primitive Types, Memory Layout and Pointers Explained",
-    "description": "How integers, floats and characters are stored, how memory is addressed, what a pointer really is, struct layout and padding, and how type systems support generics."
+    "title": "Memory Layout, Pointers, malloc and Why 0.1 + 0.2 != 0.3",
+    "description": "How integers and floats are stored, why 0.1 + 0.2 != 0.3, what a pointer really is, how malloc manages the heap, struct padding, and generics."
   },
   "volume-1/ch03-arrays-the-foundation-of-contiguous-storage.html": {
     "title": "Arrays and Dynamic Arrays: Contiguous Storage Explained",
@@ -66,8 +66,8 @@
     "description": "Hash functions, separate chaining, linear probing, Robin Hood and cuckoo hashing, load factors and resizing, perfect hashing, and how Python and Java build dictionaries."
   },
   "volume-2/ch13-string-data-structures.html": {
-    "title": "Tries, Suffix Trees and Suffix Arrays: String Data Structures",
-    "description": "Tries, radix trees, suffix trees, suffix arrays and Aho-Corasick multi-pattern search, how to choose between them, and where they power autocomplete and genomics."
+    "title": "Tries, Suffix Arrays, KMP and Text Editor Buffers",
+    "description": "Tries, radix trees, suffix trees and arrays, KMP and rolling hashes, Aho-Corasick, edit distance, and the gap buffers, ropes and piece tables behind text editors."
   },
   "volume-3/index.html": {
     "title": "Volume III: Specialized and Modern Data Structures",
@@ -118,12 +118,12 @@
     "description": "Segment trees with lazy propagation, Fenwick trees, HLD, link-cut trees, Mo's algorithm, suffix automata, eertrees, wavelet trees, Li Chao trees and sparse tables."
   },
   "volume-4/ch24-research-grade-data-structures.html": {
-    "title": "Research-Grade Data Structures: Succinct Trees, FM-Index, CRDTs",
-    "description": "Succinct trees, wavelet matrices, the FM-index, cache-oblivious and external memory structures, full persistence, CRDTs, dynamic graphs and fractional cascading."
+    "title": "Research-Grade Data Structures: vEB Trees, FM-Index, Succinct",
+    "description": "van Emde Boas trees, x-fast and y-fast tries, succinct trees, wavelet matrices, the FM-index, CRDTs, dynamic graphs and fractional cascading."
   },
   "volume-4/ch25-complete-selection-guide-and-complexity-reference.html": {
-    "title": "Data Structure Selection Guide and Complete Big-O Reference",
-    "description": "A decision matrix for choosing data structures by operation and scale, plus a complexity reference table covering every structure in the book."
+    "title": "How to Choose a Data Structure: Decision Procedure and Big-O Table",
+    "description": "A step-by-step procedure for choosing a data structure, a selection matrix, worked problems, and a complexity reference covering every structure in the book."
   },
   "volume-5/index.html": {
     "title": "Volume V: System Design as Data Structures at Scale",
@@ -134,16 +134,16 @@
     "description": "Distributed hash tables, consistent hashing, state machine replication, CRDTs, Paxos and Raft consensus, and quorum systems, explained as data structures."
   },
   "volume-5/ch28-network-topology-and-routing-data-structures.html": {
-    "title": "Routing Tables, BGP and the Data Structures of Networks",
-    "description": "Longest-prefix-match tries, BGP routing tables, SDN flow tables, network measurement sketches and gossip protocols: the data structures that route the internet."
+    "title": "Longest-Prefix Match, Multibit Tries, DIR-24-8, BGP and Maglev",
+    "description": "How routers look up routes: binary and multibit tries, DIR-24-8 in one memory access, BGP tables, SDN flow tables, ECMP and Maglev hashing, and gossip."
   },
   "volume-5/ch29-system-design-as-data-structure-composition.html": {
     "title": "System Design as Data Structure Composition",
     "description": "Key-value stores, Kafka, B-tree and LSM storage engines, load balancers, CDN caches and rate limiters, each decomposed into the data structures inside it."
   },
   "volume-5/ch30-advanced-system-patterns-and-case-studies.html": {
-    "title": "Inverted Indexes, Time-Series Databases and Event Sourcing",
-    "description": "Search inverted indexes, recommendation system structures, time-series databases, event sourcing and CQRS, sharding, consistency patterns and observability data."
+    "title": "Search Engine Posting Lists, Time-Series DBs and Event Sourcing",
+    "description": "How search engines compress and intersect posting lists, plus vector search, time-series storage, event sourcing and CQRS, sharding and observability data."
   },
   "volume-5/ch31-real-world-case-studies.html": {
     "title": "Spanner, Dynamo, Kafka, Delta Lake, Cloudflare: Case Studies",

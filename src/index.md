@@ -2,7 +2,7 @@
 
 **A free, complete book on data structures: from asymptotic analysis to the storage engines behind Spanner and Kafka, and on to the vector indexes, RAG pipelines, knowledge graphs and KV caches inside AI systems.**
 
-Six volumes · 36 chapters (numbered 1 to 37; there is no Chapter 26) · 4 appendices · ~110,000 words · Python, C, C++, Java, and Go
+Six volumes · 36 chapters (numbered 1 to 37; there is no Chapter 26) · 4 appendices · ~270,000 words · 296 exercises with worked solutions · Python, C, C++, Java, and Go
 
 By **Ngoc Anh Khoa Doan**, with the editorial help of Claude.
 
@@ -34,6 +34,8 @@ The full syllabus with chapter-by-chapter reading lists is in the [repository RE
 **Volume VI makes the same argument about AI.** Agent memory, RAG and knowledge graphs are data structures in practice. A vector database is a layered proximity graph plus a quantization codebook. RAG is an inverted index, a vector index, bitmaps and a top-k heap composed under a ranking function. A knowledge graph is a triple store with permutation indexes. An LLM server keeps its KV cache in a page table and its shared prompts in a radix tree. AI engineering has new vocabulary on top of old structures, and this book teaches the structures.
 
 **Every chapter answers the same questions.** What is the idea? What invariant holds? What do the operations cost, and why? What does the code look like? Where is this actually used? Who invented it, and what problem forced them to?
+
+**Every chapter ends with exercises.** Hand traces on concrete numbers, proofs, find-the-bug snippets, short implementations and design questions, marked ★ (check your understanding), ★★ (apply it) and ★★★ (stretch). Each has a worked solution folded away beneath it, and many have a hint, so you can try first and check after.
 
 **Tradeoffs are stated plainly.** Fibonacci heaps have the best asymptotic bounds on the page and lose to binary heaps in practice, and this book says so, and explains why. Asymptotic superiority is a claim about a limit, and the limit may sit far beyond any input you will ever see.
 

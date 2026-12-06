@@ -384,6 +384,134 @@ The Semantic Web effort gave the idea a standard data model. **RDF** became a W3
 
 The phrase "knowledge graph" entered general use when **Google** announced its Knowledge Graph in 2012, describing the shift from matching strings to recognizing things. The same year **Wikidata** launched as a collaboratively edited knowledge base, and it has since become one of the largest openly available knowledge graphs. Property graph databases grew alongside, and ISO published GQL as a standard property-graph query language in 2024. GraphRAG and LLM-based extraction are the most recent layer, but the structures underneath are the hash maps, sorted arrays, B-trees, and union-find of earlier volumes.
 
+## Exercises
+
+Difficulty: ★ check your understanding · ★★ apply it · ★★★ stretch.
+
+**35.1 ★ Route the pattern.** A store keeps the three indexes SPO, POS and OSP of §35.3. For each pattern, name the index and the bound prefix: (a) (?x, born_in, london), (b) (ada, ?p, babbage), (c) (?s, ?p, london), (d) (ada, born_in, ?o), (e) (?s, born_in, ?o), (f) (ada, ?p, ?o). Then: in a Hexastore, which order returns (e) sorted by subject, ready for a merge join on ?s?
+
+<details>
+<summary>Solution</summary>
+
+| Pattern | Index | Bound prefix |
+|---------|-------|--------------|
+| (a) (?x, born_in, london) | POS | (born_in, london) |
+| (b) (ada, ?p, babbage) | OSP | (babbage, ada) |
+| (c) (?s, ?p, london) | OSP | (london) |
+| (d) (ada, born_in, ?o) | SPO | (ada, born_in) |
+| (e) (?s, born_in, ?o) | POS | (born_in) |
+| (f) (ada, ?p, ?o) | SPO | (ada) |
+
+POS answers (e) sorted by object, then subject. To get it sorted by subject you need **PSO**, one of the three extra orders the Hexastore keeps for exactly this reason.
+
+</details>
+
+**35.2 ★ What the permutations cost.** A triple store holds 1 billion triples over 300 million distinct terms, with 4-byte IDs. (a) How large is one index of fixed-width triple records, and how large are three and six, before compression? (b) What did the Hexastore's sharing bring its worst case down to? (c) What changes with 8-byte IDs? (d) If terms average 60 bytes, how large is the string side of the dictionary alone?
+
+<details>
+<summary>Solution</summary>
+
+(a) One record is 3 × 4 = 12 bytes, so one index is 12 GB. Three indexes take **36 GB** and six take **72 GB**.
+
+(b) Sharing each innermost list between two orders gives a worst case of five times the triples table: about **60 GB**.
+
+(c) Every figure doubles: 24 GB per index, 72 GB for three. You need 8-byte IDs once the dictionary passes about 4.3 billion terms (2³²).
+
+(d) 300 × 10⁶ × 60 bytes = **18 GB** of strings, before the term-to-ID hash map and the ID-to-offset array. That is the same order as the indexes themselves, which is why §35.4 says the dictionary is a large structure in its own right.
+
+</details>
+
+**35.3 ★★ Join two patterns.** The query `?x :born_in :london . ?x :field :mathematics .` reads two POS ranges, whose subject IDs come out sorted: A = [2, 5, 9, 14, 21, 30, 41] and B = [5, 14, 15, 41, 50]. (a) Run `intersect` from §35.6 by hand. What does it return, and how many loop iterations does it take? (b) If A had 1,000 entries and B 1,000,000, estimate the steps for the linear merge and for galloping.
+
+<details>
+<summary>Solution</summary>
+
+(a) Comparing a[i] with b[j] each iteration:
+
+| a[i] | b[j] | Action |
+|------|------|--------|
+| 2 | 5 | advance i |
+| 5 | 5 | output 5 |
+| 9 | 14 | advance i |
+| 14 | 14 | output 14 |
+| 21 | 15 | advance j |
+| 21 | 41 | advance i |
+| 30 | 41 | advance i |
+| 41 | 41 | output 41 |
+
+It returns **[5, 14, 41]** after **8 iterations**, and then i has run off the end of A.
+
+(b) The merge costs up to |A| + |B| ≈ **1,001,000** steps. Galloping costs about |A| × log₂(|B| / |A|) = 1,000 × log₂ 1,000 ≈ **10,000** steps, about 100 times fewer. The query planner should start from the shorter list.
+
+</details>
+
+**35.4 ★ Trace union-find.** Using the `EntityResolver` of §35.7, run `same("A", "B")`, `same("C", "D")`, `same("A", "C")`, `same("E", "F")`, `same("D", "F")`. (a) Give the final `parent` of every mention and the size of each root. (b) The last call came from a match scored 0.6, the others from matches above 0.9. Can union-find undo it? What should the system have kept?
+
+<details>
+<summary>Solution</summary>
+
+(a) Ties in size keep the first argument's root:
+
+1. `same(A, B)`: parent[B] = A, size[A] = 2.
+2. `same(C, D)`: parent[D] = C, size[C] = 2.
+3. `same(A, C)`: sizes are equal, so parent[C] = A and size[A] = 4.
+4. `same(E, F)`: parent[F] = E, size[E] = 2.
+5. `same(D, F)`: `find(D)` walks D → C → A and compresses, setting parent[D] = A. `find(F)` = E. Since 4 ≥ 2, parent[E] = A and size[A] = 6.
+
+Final: parent = {A: A, B: A, C: A, D: A, E: A, F: E}, with one root, A, of size 6. F still points at E; it will be compressed the next time someone calls `find(F)`.
+
+(b) **No.** Union-find has no split, and path compression has already rewritten D's parent. The system should keep the **pairwise match edges with their scores**. Recomputing connected components with a threshold of 0.7 drops the 0.6 edge and gives {A, B, C, D} and {E, F}. Alternatively, a rollback-capable union-find (Chapter 23) can undo merges in reverse order.
+
+</details>
+
+**35.5 ★★ Why search from both ends.** Every entity in a graph has about 50 neighbors, and you want a path between two entities that are 6 hops apart. (a) Roughly how many nodes does a one-directional BFS from one end expand? (b) How many do two BFS searches of depth 3, meeting in the middle, expand? (c) One path runs through the node "United States", with 10 million edges. What happens to both estimates?
+
+<details>
+<summary>Solution</summary>
+
+(a) 50 + 50² + ... + 50⁶ ≈ 50⁶ × 50/49 ≈ **1.6 × 10¹⁰** nodes.
+
+(b) Each side expands 50 + 2,500 + 125,000 = 127,550, so **255,100** in total: about 62,500 times fewer. That is the "square root" of §35.6: 50³ is √(50⁶).
+
+(c) Expanding that one node costs 10 million on its own, more than both bidirectional searches combined, and every node beyond it multiplies the count. Branching-factor estimates assume no hubs. In practice you cap fan-out per hop, filter by edge type before expanding (the sorted-key layout scans only the wanted type), or refuse to expand known supernodes.
+
+</details>
+
+**35.6 ★★ A bitemporal query.** A store keeps four records about the CEO of company X. Each has a valid interval (when it was true) and a transaction interval (when the store believed it); "now" means still open.
+
+| Record | Fact | Valid | Transaction |
+|--------|------|-------|-------------|
+| r1 | Alice | [2010, 2016) | [2010, 2023) |
+| r2 | Bob | [2016, 2021) | [2016, 2023) |
+| r3 | Bob | [2017, 2021) | [2023, now) |
+| r4 | Alice | [2010, 2017) | [2023, now) |
+
+In 2023 the company discovered that Bob actually started in 2017, and the store recorded the correction without deleting anything. (a) Who was CEO in mid-2016, according to what the store believes today? (b) What did the store believe in 2020 about mid-2016? (c) Which two stabbing queries answer (b)?
+
+<details>
+<summary>Solution</summary>
+
+(a) Today's beliefs are the records whose transaction interval is still open: r3 and r4. Mid-2016 falls in r4's valid interval [2010, 2017): **Alice**.
+
+(b) The records the store held in 2020 are those whose transaction interval contains 2020: r1 and r2. Mid-2016 is not in r1's valid interval [2010, 2016), but it is in r2's [2016, 2021): **Bob**. An audit of a report written in 2020 needs exactly this answer, and an overwrite-in-place store could not give it.
+
+(c) First stab the transaction axis at t = 2020, then stab the survivors' valid axis at mid-2016. With many records, each axis gets its own interval index (§35.10), or one two-dimensional structure.
+
+</details>
+
+**35.7 ★★★ What a community tree costs.** A GraphRAG index is built over 10,000 chunks. Leiden produces a three-level hierarchy: 20 top-level communities, 400 middle communities, and 5,000 leaf communities, each with exactly one parent. (a) How many model calls does indexing take (one per chunk for extraction, one per community summary)? (b) How many calls does one global-search query make at the middle level, and at the top level? (c) A new document adds 10 chunks whose entities fall in 3 leaf communities. In the worst case, how many calls does the update take? What structure from earlier in the book does this update path resemble?
+
+<details>
+<summary>Solution</summary>
+
+(a) 10,000 extractions + 5,000 + 400 + 20 summaries = **15,420 calls**. A vector index over the same corpus needs 10,000 embedding calls, which are far cheaper than generation calls, and no summaries.
+
+(b) Global search is a map over one level plus a reduce: **401 calls** at the middle level (400 maps and 1 reduce) and **21** at the top level. The level is a cost-against-detail dial, about 19 times cheaper at the top.
+
+(c) Re-extract 10 chunks, then re-summarize every community on the path from each touched leaf to the root: 3 leaves, at most 3 middle parents, and at most 3 top-level ancestors. That is at most 10 + 9 = **19 calls**, fewer if the leaves share ancestors. Repairing a leaf and then each ancestor's summary is the same path-to-root update as a B-tree, or a segment tree after a point update: cost proportional to the depth, not the size. (Real systems also have to decide when changes are large enough to rerun Leiden, which can move entities between communities.)
+
+</details>
+
 ---
 
 ## Where this connects

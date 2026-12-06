@@ -389,6 +389,166 @@ Follow one agent request through the stack. An incident-response agent is asked 
 
 Count what one request touched: hash maps, arrays, bitsets, stacks, queues, heaps, linked lists, tries, radix trees, automata, graphs, skip-list layers, Bloom filters, LSM trees, a hash ring, copy-on-write sharing, and an append-only log. The model weights are the only component that did not come from an earlier chapter, and even they sit in dense arrays addressed by integer offsets. The rest of the AI stack is the thirty-five chapters before this one, composed. Volume V made that claim about system design, and it holds at the newest layer of computing for the same reason: a system's cost is set by how it stores, finds, and moves data, and those are the problems data structures exist to solve.
 
+## Exercises
+
+Difficulty: ★ check your understanding · ★★ apply it · ★★★ stretch.
+
+**37.1 ★ Size the KV cache.** A model has 80 layers, 8 key-value heads per layer, head dimension 128, and 16-bit values. After the weights are loaded, 16 GiB of accelerator memory is left for KV. (a) What is the KV cost per token, and per 8,192-token sequence? (b) How many full-length sequences fit? (c) How many fit if the KV cache is quantized to 8 bits? (d) With paging (16-token blocks) and an average real length of 1,500 tokens, how many sequences fit at 16 bits?
+
+<details>
+<summary>Solution</summary>
+
+(a) 2 (key, value) × 80 × 8 × 128 × 2 bytes = 327,680 bytes = **320 KiB per token**. An 8,192-token sequence costs 8,192 × 320 KiB = **2.5 GiB**.
+
+(b) 16 / 2.5 = 6.4, so **6** sequences. Reserving full-length contiguous space gives this number no matter how short the sequences really are.
+
+(c) 160 KiB per token and 1.25 GiB per sequence: 16 / 1.25 = 12.8, so **12** sequences.
+
+(d) 1,500 tokens need ⌈1,500 / 16⌉ = 94 blocks, which hold 1,504 tokens: 1,504 × 320 KiB = 481,280 KiB = 470 MiB. Then 16,384 MiB / 470 MiB = 34.9, so **34** sequences, more than five times as many as (b), from the same memory. That is the batch-size gain PagedAttention exists for.
+
+</details>
+
+**37.2 ★ Trace the block allocator.** Using `BlockAllocator(num_blocks=6, block_size=4)` from §37.5 (the free list pops from the end), run: `add_sequence("A")`, six calls to `append_token("A")`, `fork("A", "B")`, `append_token("B")`, `append_token("A")`, then `append_token("B")` twice. (a) Give both block tables, the `copies` list, and the refcounts. (b) What do `translate("A", 5)` and `translate("B", 5)` return? (c) After `free_sequence("A")`, what is the sorted free list?
+
+<details>
+<summary>Solution</summary>
+
+(a) Step by step:
+
+- A's tokens 0 to 3 go to block 5 (popped first), and tokens 4 and 5 to block 4. A = [5, 4], with free list [0, 1, 2, 3].
+- `fork`: B = [5, 4], and blocks 5 and 4 now have refcount 2.
+- B's token 6 goes to offset 2 of block 4, which is shared, so copy-on-write takes block 3 and records `copies = [(4, 3)]`. B = [5, 3], and block 4 drops to refcount 1.
+- A's token 6 goes to offset 2 of block 4, now refcount 1, so A writes in place.
+- B's token 7 goes to offset 3 of block 3, its own block. B's token 8 is at offset 0, so B takes a new block, 2. B = [5, 3, 2].
+
+Final: A = [5, 4], B = [5, 3, 2], copies = [(4, 3)]. Refcounts: block 5 is 2 (shared prompt), blocks 4, 3 and 2 are 1, and blocks 0 and 1 are free.
+
+(b) Position 5 is logical block 1, offset 1. `translate("A", 5)` = **(4, 1)** and `translate("B", 5)` = **(3, 1)**: the same logical position now lives in two physical blocks, because B copied block 4 before writing.
+
+(c) Freeing A decrements block 5 to 1 (B still uses it) and block 4 to 0, which returns it to the free list: **[0, 1, 4]**. B's blocks all have refcount 1.
+
+</details>
+
+**37.3 ★★ Radix tree insert and eviction.** A prefix cache with one token per page (as in SGLang) receives three requests, which finish in order at times 1, 2 and 3: R1 = [1 2 3 4 5 6], R2 = [1 2 3 4 7 8], R3 = [1 2 9]. (a) Draw the radix tree after all three are inserted, with each node's last-access time. (b) R4 = [1 2 3 4 7 8 10 11] arrives at time 4. How many tokens need prefill, and which nodes are protected while it runs? (c) While R4 runs, the allocator needs 3 free token slots. What is evicted? (d) How much would a block-hash cache with 4-token blocks have shared for R2 and R3?
+
+<details>
+<summary>Solution</summary>
+
+(a) R1 creates one edge [1 2 3 4 5 6]. R2 diverges after 4, so that edge is split into [1 2 3 4] with children [5 6] and [7 8]. R3 diverges after 2, so [1 2 3 4] is split again into [1 2], with children [3 4] and [9]:
+
+```
+root
+ └── [1 2]                 t3
+      ├── [3 4]            t2
+      │    ├── [5 6]       t1
+      │    └── [7 8]       t2
+      └── [9]              t3
+```
+
+(b) The match covers [1 2], [3 4] and [7 8], 6 tokens, so only **2 tokens** (10 and 11) need prefill. Their KV is inserted as a new child [10 11] under [7 8]. The nodes [1 2], [3 4], [7 8] and [10 11] get their reference counts incremented, so none of them can be evicted while R4 runs.
+
+(c) Only unreferenced **leaves** can go. The leaves are [5 6] (t1), [9] (t3) and [10 11] (referenced). Evict [5 6] first, the least recently used, freeing 2 slots. [3 4] is not a leaf, because [7 8] is still below it. Next evict [9], freeing 1 more slot. Three slots are freed, and the shared prefix [1 2] survives.
+
+(d) Only full blocks are hashed. R2's first block [1 2 3 4] matches R1's, so 4 tokens are shared; its second block [7 8] is partial and cannot be cached or matched. R3 = [1 2 9] has no full block at all, so it shares **nothing**, while the radix tree shared [1 2]. The hash chain trades sharing granularity for simplicity.
+
+</details>
+
+**37.4 ★ The top-k heap's real cost.** Top-k sampling selects k = 50 from V = 128,256 logits. (a) Compare the worst-case comparison counts of a size-k min-heap (V log₂ k) and a full sort (V log₂ V). (b) If the logits arrive in random order, the heap's root is replaced only when a new value beats the current 50th best, which happens about k ln(V/k) times. How many replacements is that, and what does the selection really cost?
+
+<details>
+<summary>Solution</summary>
+
+(a) log₂ 50 = 5.64, so the heap costs at most 128,256 × 5.64 ≈ **724,000** comparisons. log₂ 128,256 = 16.97, so a full sort costs about 128,256 × 16.97 ≈ **2.18 million**: three times more.
+
+(b) 50 × ln(128,256 / 50) = 50 × ln 2,565 = 50 × 7.85 ≈ **392** replacements, each costing about 2 log₂ 50 ≈ 11 comparisons as it sifts down. Every other logit costs one comparison against the root. The total is about 128,256 + 392 × 11 ≈ **133,000** comparisons: essentially one pass over the vocabulary. Adding top-p afterwards sorts only the 50 survivors, about 50 × 5.64 ≈ 282 comparisons.
+
+</details>
+
+**37.5 ★★ Build a token mask.** The output must match the regular expression `-?[0-9]+`. Its DFA has state 0 (start), state 1 (after a leading minus) and state 2 (one or more digits, accepting). From state 0, `-` goes to 1 and a digit goes to 2; from states 1 and 2, a digit goes to 2; every other move is dead. The vocabulary is token IDs 0 to 7: `-`, `-4`, `12`, `7`, `3-`, `--`, `a1`, `<eos>`. (a) Using the rule of `build_index` in §37.9, list the allowed tokens and the bitmask (bit i set for token i) for each state, and the transitions. (b) Why is `3-` never allowed, although it starts with a digit? (c) How much memory do dense masks take for a 500-state automaton over a 128,256-token vocabulary?
+
+<details>
+<summary>Solution</summary>
+
+(a) A token is allowed if the DFA can consume all of its characters without dying. `<eos>` is allowed only in an accepting state.
+
+| State | Allowed tokens | Bitmask | Transitions |
+|-------|----------------|---------|-------------|
+| 0 | `-`, `-4`, `12`, `7` | 0b00001111 = 15 | `-` → 1, `-4` → 2, `12` → 2, `7` → 2 |
+| 1 | `12`, `7` | 0b00001100 = 12 | `12` → 2, `7` → 2 |
+| 2 | `12`, `7`, `<eos>` | 0b10001100 = 140 | `12` → 2, `7` → 2 |
+
+`--` and `a1` are never allowed. From state 1, `-` and `-4` are rejected because a second minus has no transition. End-of-sequence is masked out in states 0 and 1, so the output can never be empty or a bare `-`.
+
+(b) Tokens are consumed **whole**. From state 0, `3` moves to state 2, and then `-` has no transition, so the token as a whole would break the format. Its first character being valid does not matter. This is exactly the misalignment between tokens and automaton transitions that the index exists to precompute.
+
+(c) 128,256 bits = 16,032 bytes per state, so 500 × 16,032 = **8.0 MB**, built once per pattern and cached across requests.
+
+</details>
+
+**37.6 ★★ Speculative acceptance.** At one position, the target model's distribution over three tokens is p = (the: 0.3, a: 0.5, an: 0.2) and the draft's is q = (0.6, 0.2, 0.2). (a) The draft proposed "the". With what probability is it accepted? (b) If it is rejected, from which distribution is the replacement drawn, and what does it produce? (c) If each draft token is accepted independently with probability α, the expected number of tokens per target pass with γ draft tokens is (1 − α^(γ+1)) / (1 − α) (Leviathan et al.). Compute it for γ = 4 at α = 0.8 and α = 0.5. (d) The draft proposed 4 tokens and the second was rejected. How many KV entries does the target cache truncate?
+
+<details>
+<summary>Solution</summary>
+
+(a) min(1, p/q) = min(1, 0.3 / 0.6) = **0.5**.
+
+(b) The normalized residual max(0, p − q): (max(0, −0.3), max(0, 0.3), max(0, 0)) = (0, 0.3, 0), which normalizes to (0, 1, 0). The replacement is **"a"** with certainty. The draft over-proposed "the", and the residual puts the missing mass where the target wanted it, which is why the output distribution is exactly p.
+
+(c) α = 0.8: (1 − 0.8⁵) / 0.2 = (1 − 0.32768) / 0.2 = **3.36** tokens per pass. α = 0.5: (1 − 0.5⁵) / 0.5 = 0.96875 / 0.5 = **1.94**. The draft's agreement rate decides whether speculation pays.
+
+(d) The four draft tokens were appended during verification. The first is kept and the second through fourth are rejected, so **3 entries** are truncated: the length is reset and any block emptied by the truncation goes back to the free list. The replacement token for position 2 gets its KV on the next forward pass.
+
+</details>
+
+**37.7 ★★ Dispatch by counting sort.** A mixture-of-experts layer has E = 4 experts and routes T = 6 tokens with k = 2. The router's choices are t0: (2, 0), t1: (1, 2), t2: (2, 3), t3: (0, 2), t4: (2, 1), t5: (3, 2). (a) Build the dispatch table: counts per expert, prefix-sum offsets, and the token order in each expert's slice (scattering tokens in token order). (b) With capacity factor 1.0, what is each expert's capacity, and which assignments are dropped? (c) With capacity factor 2.0, how many slots are padding?
+
+<details>
+<summary>Solution</summary>
+
+(a) Counts per expert: expert 0 has 2 (t0, t3), expert 1 has 2 (t1, t4), expert 2 has 6 (every token), and expert 3 has 2 (t2, t5). The total is 12 = T·k. The prefix sums give offsets [0, 2, 4, 10, 12]:
+
+| Expert | Slots | Tokens |
+|--------|-------|--------|
+| 0 | 0 to 1 | t0, t3 |
+| 1 | 2 to 3 | t1, t4 |
+| 2 | 4 to 9 | t0, t1, t2, t3, t4, t5 |
+| 3 | 10 to 11 | t2, t5 |
+
+(b) C = 1.0 × 12 / 4 = **3**. Experts 0, 1 and 3 are under capacity. Expert 2 keeps t0, t1 and t2 and **drops t3, t4 and t5**. Each dropped token still gets its other expert's output, and the residual connection carries the rest. A quarter of all assignments were lost to one popular expert.
+
+(c) C = 6, so nothing is dropped, but the buffers hold 4 × 6 = 24 slots for 12 assignments: **12 slots, half the buffer, are padding**. That is the Switch Transformer trade-off: too low drops tokens, too high wastes compute.
+
+</details>
+
+**37.8 ★★★ Prefix-aware routing under skew.** Four replicas serve 1,000 active requests. 700 of them share one system prompt P, whose hash maps to replica R0; the other 300 hash evenly, 75 to each replica. Requests are placed with consistent hashing with bounded loads at ε = 0.25 (Chapter 27), walking clockwise R0, R1, R2, R3. (a) What is each replica's capacity? (b) Assuming each replica's own 75 requests are placed first, how are P's 700 requests distributed, and what is each replica's load? (c) Compare this with pure affinity and with round robin, in load balance and in how many replicas must hold P's KV.
+
+<details>
+<summary>Hint</summary>
+
+The capacity is ⌈(1 + ε) · m / n⌉. A request whose home replica is full keeps walking clockwise to the next replica with spare capacity.
+
+</details>
+
+<details>
+<summary>Solution</summary>
+
+(a) ⌈1.25 × 1,000 / 4⌉ = ⌈312.5⌉ = **313**.
+
+(b) R0 has 75 of its own, so it takes 313 − 75 = 238 of P's requests. The remaining 462 walk to R1, which also takes 238. The last 224 go to R2, whose load becomes 75 + 224 = 299.
+
+| Replica | Own | P | Load |
+|---------|-----|---|------|
+| R0 | 75 | 238 | 313 |
+| R1 | 75 | 238 | 313 |
+| R2 | 75 | 224 | 299 |
+| R3 | 75 | 0 | 75 |
+
+The loads sum to 1,000 and P's share to 700.
+
+(c) **Pure affinity** puts 775 requests on R0 and 75 on each of the others. P's KV lives in one place, but R0 is overloaded about tenfold relative to its peers. **Round robin** gives 250 each, perfectly balanced, but every replica must hold P's KV, and a conversation's later turns land on replicas that never saw its earlier ones, missing the prefix cache. **Bounded loads** caps the peak at 313 (1.25 times the average) and keeps P resident on three replicas: one or two extra copies of the prefix and a few cold misses, in exchange for no overloaded replica. R3 remains underused, which is the price of keeping P's requests near their home.
+
+</details>
+
 ---
 
 ## Where this connects
