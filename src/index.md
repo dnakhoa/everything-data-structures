@@ -2,7 +2,7 @@
 
 **A free, complete book on data structures: from asymptotic analysis to the storage engines behind Spanner and Kafka, and on to the vector indexes, RAG pipelines, knowledge graphs and KV caches inside AI systems.**
 
-Six volumes · 36 chapters (numbered 1 to 37; there is no Chapter 26) · 4 appendices · ~270,000 words · 296 exercises with worked solutions · Python, C, C++, Java, and Go
+Six volumes · 36 chapters · 4 appendices · ~270,000 words · 296 exercises with worked solutions · Python, C, C++, Java and Go
 
 By **Ngoc Anh Khoa Doan**, with the editorial help of Claude.
 
