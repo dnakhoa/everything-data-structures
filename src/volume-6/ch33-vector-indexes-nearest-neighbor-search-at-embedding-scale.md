@@ -486,7 +486,7 @@ Recommendation: DiskANN (float16 records on SSD, PQ codes in RAM) behind a segme
 - [Chapter 9: Heaps and Priority Queues](../volume-1/ch09-heaps-and-priority-queues.md). The candidate min-heap and bounded result max-heap
 - [Chapter 11: Graphs: Modeling Relationships](../volume-2/ch11-graphs-modeling-relationships.md). Proximity graphs and best-first traversal
 - [Chapter 16: External Memory and Cache-Oblivious Structures](../volume-3/ch16-external-memory-and-cache-oblivious-structures.md). Why DiskANN packs each node into one SSD block
-- [Chapter 30: Advanced System Patterns and Case Studies](../volume-5/ch30-advanced-system-patterns-and-case-studies.md). The inverted index that IVF reuses
+- [Chapter 30: Advanced System Patterns](../volume-5/ch30-advanced-system-patterns-and-case-studies.md). The inverted index that IVF reuses
 - [Chapter 34: Retrieval-Augmented Generation as Data Structure Composition](ch34-retrieval-augmented-generation-as-data-structure-composition.md). Where the vector index sits in a full retrieval system
 - [Chapter 35: Knowledge Graphs as Data Structures](ch35-knowledge-graphs-as-data-structures.md). Explicit graphs of facts, as opposed to proximity graphs of vectors
 - [Chapter 36: Agent Memory as Data Structures](ch36-agent-memory-as-data-structures.md). Vector indexes as one tier of an agent's memory

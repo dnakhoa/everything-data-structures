@@ -6,7 +6,8 @@
 mdBook gives every page the same meta description and no canonical URL,
 social tags, structured data or sitemap. This script fixes that in place:
 
-1. Per-page <title> and meta description from seo/pages.json, falling back
+1. Per-page <title> (site name appended when it fits in ~60 characters)
+   and meta description from seo/pages.json, falling back
    to the page's H1 and first paragraph.
 2. Canonical URL, Open Graph and Twitter card tags, author.
 3. JSON-LD: Book + WebSite on the landing page; TechArticle + BreadcrumbList
@@ -33,6 +34,11 @@ AUTHOR = {"@type": "Person", "name": "Ngoc Anh Khoa Doan", "url": "https://githu
 LICENSE = "https://creativecommons.org/licenses/by/4.0/"
 OG_IMAGE = BASE_URL + "images/og-card.png"
 NOINDEX = {"print.html", "404.html", "toc.html"}
+# Search-engine ownership files (src/google<hex>.html) must be served byte for byte.
+VERIFICATION = re.compile(r"^google[0-9a-f]+\.html$")
+# Google shows about 60 characters of a title; the site suffix is added only when it fits.
+SERP_TITLE_MAX = 60
+SUFFIX = f" | {SITE_NAME}"
 VOLUMES = {
     "volume-1": "Volume I: Foundations and Fundamentals",
     "volume-2": "Volume II: Advanced Structures and Algorithms",
@@ -178,6 +184,8 @@ def process(book, meta):
                 pages.append(os.path.relpath(os.path.join(dirpath, f), book).replace(os.sep, "/"))
     indexed = []
     for rel in sorted(pages):
+        if VERIFICATION.match(rel):
+            continue
         path = os.path.join(book, rel)
         doc = open(path, encoding="utf-8").read()
         if 'rel="canonical"' in doc:
@@ -189,7 +197,8 @@ def process(book, meta):
         m = meta.get(rel, {})
         h1 = first_h1(doc)
         title = m.get("title") or h1 or SITE_NAME
-        full_title = title if m.get("no_suffix") else f"{title} | {SITE_NAME}"
+        fits = len(title) + len(SUFFIX) <= SERP_TITLE_MAX
+        full_title = title if m.get("no_suffix") or not fits else title + SUFFIX
         desc = clip(m.get("description") or first_paragraph(doc) or title)
         if rel not in meta:
             print(f"note: {rel} has no entry in seo/pages.json; using H1 and first paragraph")
