@@ -13,7 +13,8 @@ social tags, structured data or sitemap. This script fixes that in place:
 3. JSON-LD: Book + WebSite on the landing page; TechArticle + BreadcrumbList
    on every chapter.
 4. noindex on print.html (the whole book on one page, a duplicate of every
-   chapter), 404.html and toc.html.
+   chapter), 404.html and toc.html; print.html opens the print dialog only
+   when reached from the book's own printer button.
 5. sitemap.xml (lastmod from git history), robots.txt and llms.txt.
 
 Standard library only, so it runs on the CI image and on Python 3.9 locally.
@@ -177,6 +178,25 @@ def head_tags(rel, title, desc, h1, lastmod):
     return "\n        ".join(tags)
 
 
+AUTOPRINT = "window.setTimeout(window.print, 100);"
+# mdBook's print page opens the print dialog on every load. Keep that for the
+# toolbar's printer button (the reader came from a page of this book) and skip
+# it for anyone arriving from a search result, a bookmark or a shared link.
+GATED_AUTOPRINT = (
+    "var from = document.referrer && new URL(document.referrer);\n"
+    "            var book = new URL('.', location.href);\n"
+    "            if (from && from.origin === book.origin && from.pathname.indexOf(book.pathname) === 0) {\n"
+    "                window.setTimeout(window.print, 100);\n"
+    "            }"
+)
+
+
+def gate_autoprint(doc):
+    if doc.count(AUTOPRINT) != 1:
+        sys.exit("print.html: mdBook's auto-print call not found once; has the theme changed?")
+    return doc.replace(AUTOPRINT, GATED_AUTOPRINT)
+
+
 def process(book, meta):
     pages = []
     for dirpath, _, files in os.walk(book):
@@ -193,6 +213,8 @@ def process(book, meta):
             sys.exit(f"{rel} already processed; rebuild with mdbook first")
         if rel in NOINDEX or rel.startswith(("theme/", "fonts/")):
             doc = doc.replace("<head>", '<head>\n        <meta name="robots" content="noindex, follow">', 1)
+            if rel == "print.html":
+                doc = gate_autoprint(doc)
             open(path, "w", encoding="utf-8").write(doc)
             continue
         m = meta.get(rel, {})
