@@ -533,7 +533,7 @@ The best threshold is **0.95**, at 6 units against 8 with no cache: a 25% saving
 
 - [Chapter 33: Vector Indexes: Nearest Neighbor Search at Embedding Scale](ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md). The vector index inside the retriever, and why filters break it
 - [Chapter 29: System Design as Data Structure Composition](../volume-5/ch29-system-design-as-data-structure-composition.md). The composition method and the LSM write path this chapter reuses
-- [Chapter 30: Advanced System Patterns and Case Studies](../volume-5/ch30-advanced-system-patterns-and-case-studies.md). The inverted index and BM25 formula
+- [Chapter 30: Advanced System Patterns](../volume-5/ch30-advanced-system-patterns-and-case-studies.md). The inverted index and BM25 formula
 - [Chapter 16: External Memory and Cache-Oblivious Structures](../volume-3/ch16-external-memory-and-cache-oblivious-structures.md). Why immutable segments and compaction beat in-place updates
 - [Chapter 9: Heaps and Priority Queues](../volume-1/ch09-heaps-and-priority-queues.md). The bounded heap behind fusion, reranking and segment merging
 - [Chapter 12: Hash Tables](../volume-2/ch12-hash-tables.md). The exact cache that a semantic cache approximates

@@ -520,7 +520,7 @@ In 2023 the company discovered that Bob actually started in 2017, and the store 
 - [Chapter 12: Hash Tables](../volume-2/ch12-hash-tables.md). The term-to-ID half of dictionary encoding
 - [Chapter 10: Multiway Search Trees and B-Trees](../volume-1/ch10-multiway-search-trees-and-b-trees.md). How on-disk permutation indexes and edge keys are stored
 - [Chapter 16: External Memory and Cache-Oblivious Structures](../volume-3/ch16-external-memory-and-cache-oblivious-structures.md). LSM trees for absorbing write amplification across several indexes
-- [Chapter 30: Advanced System Patterns and Case Studies](../volume-5/ch30-advanced-system-patterns-and-case-studies.md). Posting lists and their intersection, the same join as a SPARQL pattern
+- [Chapter 30: Advanced System Patterns](../volume-5/ch30-advanced-system-patterns-and-case-studies.md). Posting lists and their intersection, the same join as a SPARQL pattern
 - [Chapter 17: Persistent Data Structures](../volume-3/ch17-persistent-data-structures.md). Never-overwrite records for bitemporal facts
 - [Chapter 33: Vector Indexes](ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md). The structure a knowledge graph is most often paired with
 - [Chapter 34: Retrieval-Augmented Generation as Data Structure Composition](ch34-retrieval-augmented-generation-as-data-structure-composition.md). Where GraphRAG fits among retrieval designs

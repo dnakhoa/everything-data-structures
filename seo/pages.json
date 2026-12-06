@@ -1,21 +1,21 @@
 {
   "_comment": "Per-page search metadata, applied after `mdbook build` by scripts/seo.py. Keys are output paths. `title` replaces the <title> (the site name is appended); `description` replaces the meta description (aim for 120-160 characters). Pages missing here fall back to their H1 and first paragraph.",
   "index.html": {
-    "title": "Everything Data Structures: A Free Book from Big-O to AI Systems",
+    "title": "Everything Data Structures: Free Book from Big-O to AI",
     "description": "A free book on data structures with worked exercises, from Big-O and B-trees to CRDTs, vector indexes, RAG, knowledge graphs and the LLM KV cache.",
     "no_suffix": true
   },
   "introduction.html": {
     "title": "Preface: Why Data Structures Still Decide Everything",
-    "description": "Why this book exists, how its six volumes are organized, and how to read it: from first principles through system design to the data structures inside AI systems."
+    "description": "Why this book exists, how its six volumes are organized and how to read it, from first principles to the data structures inside AI systems."
   },
   "volume-1/index.html": {
     "title": "Volume I: Data Structure Foundations, from Big-O to B-Trees",
-    "description": "Complexity analysis, memory and pointers, arrays, linked lists, stacks, queues, binary trees, BSTs, AVL and red-black trees, heaps and B-trees, with working code."
+    "description": "Complexity analysis, memory and pointers, arrays, linked lists, stacks, queues, BSTs, AVL and red-black trees, heaps and B-trees, with working code."
   },
   "volume-1/ch01-the-philosophy-and-mathematics-of-data-structures.html": {
     "title": "Big-O, Amortized Analysis and the Math of Data Structures",
-    "description": "Asymptotic notation, common complexity classes, amortized analysis, the RAM model versus real hardware costs, and comparison lower bounds, explained with examples."
+    "description": "Asymptotic notation, complexity classes, amortized analysis, the RAM model versus real hardware, and comparison lower bounds, with worked examples."
   },
   "volume-1/ch02-primitive-types-and-memory-organization.html": {
     "title": "Memory Layout, Pointers, malloc and Why 0.1 + 0.2 != 0.3",
@@ -23,175 +23,175 @@
   },
   "volume-1/ch03-arrays-the-foundation-of-contiguous-storage.html": {
     "title": "Arrays and Dynamic Arrays: Contiguous Storage Explained",
-    "description": "Static and dynamic arrays, amortized O(1) append and growth factors, multi-dimensional layout, bitsets, cache behavior, and where arrays beat everything else."
+    "description": "Static and dynamic arrays, amortized O(1) append and growth factors, multi-dimensional layout, bitsets, cache behavior, and where arrays win."
   },
   "volume-1/ch04-linked-lists-the-art-of-distributed-storage.html": {
     "title": "Linked Lists: Singly, Doubly, Circular, XOR and Unrolled",
-    "description": "Singly, doubly and circular linked lists, sentinel nodes, XOR and unrolled lists, their real performance against arrays, and when a linked list is the right choice."
+    "description": "Singly, doubly and circular linked lists, sentinels, XOR and unrolled lists, their real performance against arrays, and when a list is the right pick."
   },
   "volume-1/ch05-stacks-and-queues-ordered-access-patterns.html": {
     "title": "Stacks, Queues and Deques: LIFO and FIFO Explained",
-    "description": "Stack and queue implementations on arrays and lists, circular buffers, deques and priority queues, with applications from expression parsing to BFS and scheduling."
+    "description": "Stacks and queues on arrays and lists, circular buffers, deques and priority queues, with uses from expression parsing to BFS and scheduling."
   },
   "volume-1/ch06-tree-fundamentals-and-binary-trees.html": {
     "title": "Binary Trees: Terminology, Representations and Traversals",
-    "description": "Tree terminology and properties, binary tree representations, preorder, inorder, postorder and level-order traversal, expression trees and BSP trees, with code."
+    "description": "Tree terminology, binary tree representations, preorder, inorder, postorder and level-order traversal, expression trees and BSP trees, with code."
   },
   "volume-1/ch07-binary-search-trees.html": {
     "title": "Binary Search Trees: Search, Insert, Delete and Degeneration",
-    "description": "The BST property, search, insert and delete with code, why unbalanced BSTs degrade to O(n), threaded trees, BST variants, and when to pick a BST over a hash table."
+    "description": "The BST property, search, insert and delete with code, why unbalanced BSTs degrade to O(n), threaded trees, and when a BST beats a hash table."
   },
   "volume-1/ch08-self-balancing-trees.html": {
-    "title": "Self-Balancing Trees: AVL, Red-Black, Splay, Scapegoat, Treap",
-    "description": "AVL rotations, red-black tree invariants, splay, scapegoat and treap balancing, compared head to head, with notes on which libraries and kernels use each one."
+    "title": "Self-Balancing Trees: AVL, Red-Black, Splay and Treap",
+    "description": "AVL rotations, red-black invariants, splay, scapegoat and treap balancing compared head to head, and which libraries and kernels use each one."
   },
   "volume-1/ch09-heaps-and-priority-queues.html": {
-    "title": "Heaps and Priority Queues: Binary, Binomial, Fibonacci, Pairing",
+    "title": "Heaps and Priority Queues: Binary, Binomial, Fibonacci",
     "description": "Binary heap operations and heapsort, priority queues, binomial, Fibonacci and pairing heaps, and why Fibonacci heaps lose to binary heaps in practice."
   },
   "volume-1/ch10-multiway-search-trees-and-b-trees.html": {
-    "title": "B-Trees and B+ Trees: How Databases and File Systems Index Data",
-    "description": "Why disks need multiway trees, B-tree search, insert and node splits, B+ and B* trees, 2-3-4 trees, and how PostgreSQL, InnoDB and file systems use B-trees."
+    "title": "B-Trees and B+ Trees: How Databases Index Data on Disk",
+    "description": "Why disks need multiway trees, B-tree search, insert and splits, B+ and B* trees, 2-3-4 trees, and how PostgreSQL, InnoDB and file systems use them."
   },
   "volume-2/index.html": {
     "title": "Volume II: Graphs, Hash Tables and String Data Structures",
     "description": "Graph representations and algorithms, hash tables in depth, and string structures: tries, radix trees, suffix trees, suffix arrays and Aho-Corasick."
   },
   "volume-2/ch11-graphs-modeling-relationships.html": {
-    "title": "Graph Data Structures: BFS, DFS, Topological Sort, MST, Dijkstra",
+    "title": "Graph Data Structures: BFS, DFS, Topological Sort, Dijkstra",
     "description": "Adjacency lists and matrices, BFS and DFS, topological sort, minimum spanning trees, shortest paths and union-find, with code and complexity analysis."
   },
   "volume-2/ch12-hash-tables.html": {
-    "title": "Hash Tables Explained: Hash Functions, Chaining, Open Addressing",
-    "description": "Hash functions, separate chaining, linear probing, Robin Hood and cuckoo hashing, load factors and resizing, perfect hashing, and how Python and Java build dictionaries."
+    "title": "Hash Tables: Hash Functions, Chaining, Open Addressing",
+    "description": "Hash functions, chaining, linear probing, Robin Hood and cuckoo hashing, load factors and resizing, perfect hashing, and how Python builds dicts."
   },
   "volume-2/ch13-string-data-structures.html": {
     "title": "Tries, Suffix Arrays, KMP and Text Editor Buffers",
-    "description": "Tries, radix trees, suffix trees and arrays, KMP and rolling hashes, Aho-Corasick, edit distance, and the gap buffers, ropes and piece tables behind text editors."
+    "description": "Tries, radix trees, suffix trees and arrays, KMP, rolling hashes, Aho-Corasick, edit distance, and the gap buffers and ropes behind text editors."
   },
   "volume-3/index.html": {
     "title": "Volume III: Specialized and Modern Data Structures",
-    "description": "Bloom filters and sketches, spatial indexes, external-memory and cache-oblivious design, persistent and concurrent structures, learned indexes and practical selection."
+    "description": "Bloom filters and sketches, spatial indexes, external-memory and cache-oblivious design, persistent and concurrent structures, and learned indexes."
   },
   "volume-3/ch14-probabilistic-data-structures.html": {
-    "title": "Bloom Filters, Cuckoo Filters, HyperLogLog and Count-Min Sketch",
-    "description": "Bloom, counting and cuckoo filters, HyperLogLog cardinality estimation and count-min sketch: the math behind their error rates, sizing formulas, code and production uses."
+    "title": "Bloom Filters, Cuckoo Filters, HyperLogLog, Count-Min Sketch",
+    "description": "Bloom, counting and cuckoo filters, HyperLogLog and count-min sketch: the math behind their error rates, sizing formulas, code and production use."
   },
   "volume-3/ch15-spatial-and-geometric-data-structures.html": {
-    "title": "Spatial Data Structures: KD-Trees, Quadtrees, R-Trees, Geohash",
-    "description": "KD-trees, quadtrees, R-trees, grids, geohashes and space-filling curves for range and nearest-neighbor queries, and why they break down in high dimensions."
+    "title": "Spatial Data Structures: KD-Trees, Quadtrees, R-Trees",
+    "description": "KD-trees, quadtrees, R-trees, grids, geohashes and space-filling curves for range and nearest-neighbor queries, and why they fail in high dimensions."
   },
   "volume-3/ch16-external-memory-and-cache-oblivious-structures.html": {
     "title": "External Memory, Cache-Oblivious Structures and LSM Trees",
-    "description": "The memory hierarchy, the external memory model, cache-oblivious layouts, B-tree versus LSM-tree tradeoffs, and what production storage engines actually do."
+    "description": "The memory hierarchy, the external memory model, cache-oblivious layouts, B-tree versus LSM-tree tradeoffs, and what real storage engines do."
   },
   "volume-3/ch17-persistent-data-structures.html": {
-    "title": "Persistent Data Structures: Path Copying, HAMTs, Immutability",
-    "description": "Partial and full persistence, path copying in BSTs, persistent vectors and hash array mapped tries, and the functional data structures behind Clojure and Scala."
+    "title": "Persistent Data Structures: Path Copying and HAMTs",
+    "description": "Partial and full persistence, path copying, persistent vectors and hash array mapped tries, and the functional data structures behind Clojure."
   },
   "volume-3/ch18-concurrent-data-structures.html": {
-    "title": "Lock-Free and Concurrent Data Structures: CAS, ABA, Reclamation",
-    "description": "Locks versus lock-free design, compare-and-swap, the ABA problem, safe memory reclamation, lock-free stacks, queues and skip lists, and when not to go lock-free."
+    "title": "Lock-Free Data Structures: CAS, ABA and Memory Reclamation",
+    "description": "Locks versus lock-free design, compare-and-swap, the ABA problem, memory reclamation, lock-free stacks, queues and skip lists, and when to avoid them."
   },
   "volume-3/ch19-emerging-and-specialized-structures.html": {
-    "title": "Emerging Data Structures: Learned Indexes, Succinct, Vector Search",
-    "description": "Succinct structures, learned indexes, CRDTs and delta encoding, vector search with HNSW and product quantization, and how to judge which new structures will last."
+    "title": "Emerging Data Structures: Learned Indexes, Vector Search",
+    "description": "Succinct structures, learned indexes, CRDTs, delta encoding, vector search with HNSW and product quantization, and how to judge which ideas will last."
   },
   "volume-3/ch20-data-structure-design-patterns.html": {
     "title": "Data Structure Design Patterns: Iterator, Composite, Adapter",
-    "description": "Wrapper, composite, iterator, builder, adapter, flyweight and policy patterns applied to data structures, and how to design an interface that hides the right details."
+    "description": "Wrapper, composite, iterator, builder, adapter, flyweight and policy patterns for data structures, and how to design interfaces that hide detail."
   },
   "volume-3/ch21-algorithm-design-using-data-structures.html": {
-    "title": "Algorithm Design with Data Structures: DP, Greedy, Backtracking",
+    "title": "Algorithm Design: Dynamic Programming, Greedy, Backtracking",
     "description": "Divide and conquer, dynamic programming, greedy, backtracking and randomized algorithms, each seen through the data structure that makes it fast."
   },
   "volume-3/ch22-practical-considerations.html": {
-    "title": "Choosing, Optimizing and Debugging Data Structures in Practice",
-    "description": "How to choose the right structure, the collections each language ships, cache-aware optimization, and how to find bugs in hand-written data structures."
+    "title": "Choosing, Optimizing and Debugging Data Structures",
+    "description": "How to choose the right structure, the collections each language ships, cache-aware optimization, and how to debug hand-written data structures."
   },
   "volume-4/index.html": {
-    "title": "Volume IV: Competitive Programming and Research Data Structures",
-    "description": "Segment trees with lazy propagation, Fenwick trees, heavy-light decomposition, link-cut trees, wavelet trees, succinct trees, FM-indexes and fractional cascading."
+    "title": "Volume IV: Competitive Programming and Research Structures",
+    "description": "Segment trees with lazy propagation, Fenwick trees, heavy-light decomposition, link-cut trees, wavelet trees, succinct trees and FM-indexes."
   },
   "volume-4/ch23-advanced-competitive-programming-data-structures.html": {
-    "title": "Competitive Programming Data Structures: Segment Trees to Link-Cut",
-    "description": "Segment trees with lazy propagation, Fenwick trees, HLD, link-cut trees, Mo's algorithm, suffix automata, eertrees, wavelet trees, Li Chao trees and sparse tables."
+    "title": "Competitive Programming: Segment Trees to Link-Cut Trees",
+    "description": "Segment trees with lazy propagation, Fenwick trees, HLD, link-cut trees, Mo's algorithm, suffix automata, wavelet trees, Li Chao trees, sparse tables."
   },
   "volume-4/ch24-research-grade-data-structures.html": {
-    "title": "Research-Grade Data Structures: vEB Trees, FM-Index, Succinct",
+    "title": "Research-Grade Data Structures: vEB Trees, FM-Index",
     "description": "van Emde Boas trees, x-fast and y-fast tries, succinct trees, wavelet matrices, the FM-index, CRDTs, dynamic graphs and fractional cascading."
   },
   "volume-4/ch25-complete-selection-guide-and-complexity-reference.html": {
-    "title": "How to Choose a Data Structure: Decision Procedure and Big-O Table",
-    "description": "A step-by-step procedure for choosing a data structure, a selection matrix, worked problems, and a complexity reference covering every structure in the book."
+    "title": "How to Choose a Data Structure: Decision Guide and Big-O",
+    "description": "A step-by-step procedure for choosing a data structure, a selection matrix, worked problems, and a Big-O reference for every structure in the book."
   },
   "volume-5/index.html": {
     "title": "Volume V: System Design as Data Structures at Scale",
-    "description": "Distributed hash tables, consistent hashing, CRDTs, consensus, routing tables, storage engines and rate limiters, with case studies of Spanner, Dynamo and Kafka."
+    "description": "Distributed hash tables, consistent hashing, CRDTs, consensus, routing tables, storage engines and rate limiters, with Spanner, Dynamo and Kafka."
   },
   "volume-5/ch27-distributed-data-structures.html": {
-    "title": "Distributed Data Structures: DHTs, Consistent Hashing, CRDTs, Raft",
-    "description": "Distributed hash tables, consistent hashing, state machine replication, CRDTs, Paxos and Raft consensus, and quorum systems, explained as data structures."
+    "title": "Distributed Data Structures: DHTs, Consistent Hashing, Raft",
+    "description": "Distributed hash tables, consistent hashing, state machine replication, CRDTs, Paxos and Raft, and quorum systems, explained as data structures."
   },
   "volume-5/ch28-network-topology-and-routing-data-structures.html": {
-    "title": "Longest-Prefix Match, Multibit Tries, DIR-24-8, BGP and Maglev",
-    "description": "How routers look up routes: binary and multibit tries, DIR-24-8 in one memory access, BGP tables, SDN flow tables, ECMP and Maglev hashing, and gossip."
+    "title": "Longest-Prefix Match, Multibit Tries, DIR-24-8 and Maglev",
+    "description": "How routers look up routes: binary and multibit tries, DIR-24-8 in one memory access, BGP tables, SDN flow tables, ECMP, Maglev and gossip."
   },
   "volume-5/ch29-system-design-as-data-structure-composition.html": {
     "title": "System Design as Data Structure Composition",
-    "description": "Key-value stores, Kafka, B-tree and LSM storage engines, load balancers, CDN caches and rate limiters, each decomposed into the data structures inside it."
+    "description": "Key-value stores, Kafka, B-tree and LSM storage engines, load balancers, CDN caches and rate limiters, each taken apart into its data structures."
   },
   "volume-5/ch30-advanced-system-patterns-and-case-studies.html": {
-    "title": "Search Engine Posting Lists, Time-Series DBs and Event Sourcing",
-    "description": "How search engines compress and intersect posting lists, plus vector search, time-series storage, event sourcing and CQRS, sharding and observability data."
+    "title": "Posting Lists, Time-Series Databases and Event Sourcing",
+    "description": "How search engines compress and intersect posting lists, plus vector search, time-series storage, event sourcing, CQRS, sharding and observability."
   },
   "volume-5/ch31-real-world-case-studies.html": {
     "title": "Spanner, Dynamo, Kafka, Delta Lake, Cloudflare: Case Studies",
-    "description": "How Google Spanner, Amazon Dynamo, Apache Kafka, Delta Lake and Cloudflare's edge cache are built from data structures, and the patterns all five share."
+    "description": "How Spanner, Dynamo, Kafka, Delta Lake and Cloudflare's edge cache are built from data structures, and the patterns all five share."
   },
   "volume-5/ch32-synthesis-and-future-directions.html": {
     "title": "Synthesis: Principles for Choosing Data Structures",
-    "description": "The data structure spectrum, emerging paradigms such as learned and vector indexes, and principles for engineers who must choose structures under real constraints."
+    "description": "The data structure spectrum, learned and vector indexes, and principles for engineers who must choose structures under real constraints."
   },
   "volume-6/index.html": {
-    "title": "Volume VI: AI Systems as Data Structures (Vector DBs, RAG, Memory)",
-    "description": "Vector databases, RAG pipelines, knowledge graphs, agent memory and LLM serving are compositions of classic data structures. This volume takes each one apart."
+    "title": "Volume VI: AI Systems (Vector DBs, RAG) as Data Structures",
+    "description": "Vector databases, RAG, knowledge graphs, agent memory and LLM serving are compositions of classic data structures. This volume takes them apart."
   },
   "volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.html": {
-    "title": "Vector Indexes Explained: HNSW, IVF, Product Quantization, DiskANN",
-    "description": "How vector databases find nearest neighbors at scale: flat search, IVF, product quantization, HNSW graphs with code, DiskANN on SSD, quantization and filtered search."
+    "title": "Vector Indexes: HNSW, IVF, Product Quantization, DiskANN",
+    "description": "How vector databases find nearest neighbors: flat search, IVF, product quantization, HNSW graphs with code, DiskANN on SSD and filtered search."
   },
   "volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.html": {
-    "title": "RAG Architecture as Data Structures: BM25, Hybrid Search, Reranking",
-    "description": "Retrieval-augmented generation taken apart: chunk stores, inverted indexes and BM25, vector search, reciprocal rank fusion, metadata bitmaps, reranking and LSM segments."
+    "title": "RAG as Data Structures: BM25, Hybrid Search, Reranking",
+    "description": "Retrieval-augmented generation taken apart: chunks, inverted indexes and BM25, vector search, rank fusion, filter bitmaps, reranking and LSM segments."
   },
   "volume-6/ch35-knowledge-graphs-as-data-structures.html": {
-    "title": "Knowledge Graphs as Data Structures: Triple Stores to GraphRAG",
-    "description": "RDF and property graphs, triple stores with SPO, POS and OSP indexes, index-free adjacency, queries as joins and traversals, entity resolution, and GraphRAG."
+    "title": "Knowledge Graphs as Data Structures: Triple Stores, GraphRAG",
+    "description": "RDF and property graphs, triple stores with SPO, POS and OSP indexes, index-free adjacency, queries as joins, entity resolution and GraphRAG."
   },
   "volume-6/ch36-agent-memory-as-data-structures.html": {
-    "title": "AI Agent Memory as Data Structures: Context, Episodic, Semantic",
-    "description": "Agent memory taken apart: the context window as a bounded buffer, episodic logs, semantic vector and graph stores, summarization as compaction, and retrieval scoring."
+    "title": "AI Agent Memory Data Structures: Context, Episodic, Semantic",
+    "description": "Agent memory taken apart: the context window as a bounded buffer, episodic logs, vector and graph stores, summarization as compaction, and scoring."
   },
   "volume-6/ch37-inside-the-model-server.html": {
-    "title": "Inside an LLM Server: KV Cache, PagedAttention, Radix Trees, BPE",
-    "description": "The data structures inside LLM inference: BPE merge tables, the KV cache, PagedAttention block tables, radix-tree prefix caching, batching queues and token trees."
+    "title": "LLM Inference Data Structures: KV Cache, PagedAttention, BPE",
+    "description": "The data structures inside LLM inference: BPE merge tables, the KV cache, PagedAttention block tables, radix-tree prefix caching and batching queues."
   },
   "appendices/appendix-a-complexity-cheat-sheet.html": {
     "title": "Big-O Complexity Cheat Sheet for Every Data Structure",
-    "description": "Time and space complexity of every common data structure operation: arrays, lists, trees, hash tables, heaps, graphs, probabilistic and competitive programming structures."
+    "description": "Time and space complexity for every common data structure operation: arrays, lists, trees, hash tables, heaps, graphs and probabilistic structures."
   },
   "appendices/appendix-b-when-to-use-what.html": {
     "title": "Which Data Structure Should I Use? A Decision Guide",
-    "description": "Pick the right data structure in four questions: by operation and by scale, the common mistakes, and the default collections in Python, Java, C++, Go and Rust."
+    "description": "Pick the right data structure in four questions: by operation and by scale, the common mistakes, and the default collections in Python, Java, C++, Go."
   },
   "appendices/appendix-c-glossary.html": {
     "title": "Data Structures Glossary: Terms and Definitions",
-    "description": "Definitions of data structure terms from amortized cost and load factor to linearizability, quorum, succinct and space-filling curve, grouped by topic."
+    "description": "Definitions of data structure terms, from amortized cost and load factor to linearizability, quorum, succinct and space-filling curve, by topic."
   },
   "appendices/appendix-d-network-and-system-design-quick-reference.html": {
-    "title": "System Design Cheat Sheet: Consistency, CAP, Caching, Load Balancing",
-    "description": "A system design quick reference: consistency levels, CAP and PACELC, caching patterns, load balancing algorithms, and a data-structure-to-system mapping."
+    "title": "System Design Cheat Sheet: CAP, Caching, Load Balancing",
+    "description": "A system design quick reference: consistency levels, CAP and PACELC, caching patterns, load balancing, and a data-structure-to-system mapping."
   },
   "appendices/bibliography.html": {
     "title": "Data Structures Bibliography: Books, Papers and Resources",
