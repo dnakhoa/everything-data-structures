@@ -32,7 +32,8 @@ BASE_URL = os.environ.get(
 SITE_NAME = "Everything Data Structures"
 AUTHOR = {"@type": "Person", "name": "Ngoc Anh Khoa Doan", "url": "https://github.com/dnakhoa"}
 LICENSE = "https://creativecommons.org/licenses/by/4.0/"
-OG_IMAGE = BASE_URL + "images/og-card.png"
+# Bump ?v= whenever og-card.png changes: social sites cache preview images by URL.
+OG_IMAGE = BASE_URL + "images/og-card.png?v=2"
 NOINDEX = {"print.html", "404.html", "toc.html"}
 # Search-engine ownership files (src/google<hex>.html) must be served byte for byte.
 VERIFICATION = re.compile(r"^google[0-9a-f]+\.html$")
