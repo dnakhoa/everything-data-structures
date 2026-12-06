@@ -282,6 +282,8 @@
 
 **BPE (Byte-Pair Encoding)**: A tokenizer that starts from bytes or characters and repeatedly merges the most frequent adjacent pair into a new token, giving a fixed vocabulary of subword units ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
 
+**Checkpoint**: A model's weights serialized to disk, typically as a header that maps each tensor name to its type, shape and byte range, followed by one flat buffer of numbers ([Chapter 38](../volume-6/ch38-the-model-is-a-data-structure.md)).
+
 **Chunk**: A passage of a document, typically a few hundred tokens, embedded and indexed as the unit of retrieval ([Chapter 34](../volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)).
 
 **Context Window**: The maximum number of tokens a model can attend to in one request, which bounds how much retrieved text and memory can be supplied at once ([Chapter 36](../volume-6/ch36-agent-memory-as-data-structures.md)).
@@ -296,14 +298,24 @@
 
 **KV Cache**: The per-sequence store of attention keys and values for every token processed so far, kept so each new token does not recompute the whole prefix ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
 
+**LoRA (Low-Rank Adaptation)**: Fine-tuning that freezes a weight matrix and learns a small low-rank overlay added to it, so one base model can carry many cheap adapters ([Chapter 38](../volume-6/ch38-the-model-is-a-data-structure.md)).
+
+**Open-Weight Model**: A model whose trained weights are published as files that anyone can download and run, usually without the training data or code needed to rebuild them ([Chapter 38](../volume-6/ch38-the-model-is-a-data-structure.md)).
+
 **PagedAttention**: Storing the KV cache in fixed-size blocks mapped through a per-sequence block table, virtual memory's page table applied to GPU memory ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
 
 **Prefix Cache**: Reuse of KV-cache blocks across requests that share a token prefix, such as a system prompt, typically indexed by a radix tree over token IDs ([Chapter 37](../volume-6/ch37-inside-the-model-server.md)).
 
 **Product Quantization (PQ)**: Compressing a vector by splitting it into sub-vectors and replacing each with the ID of its nearest centroid in a small per-subspace codebook ([Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
 
+**Quantization (of weights)**: Storing model weights in fewer bits, usually as blocks of small integers with one scale per block, to cut memory and speed up memory-bound inference ([Chapter 38](../volume-6/ch38-the-model-is-a-data-structure.md)).
+
 **Recall@k**: The fraction of the true k nearest neighbors (or relevant documents) that appear in the k results returned; the accuracy measure for ANN indexes ([Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
 
 **RRF (Reciprocal Rank Fusion)**: Merging ranked lists by summing 1/(k + rank) for each item across lists, with k typically 60; needs ranks only, not comparable scores ([Chapter 34](../volume-6/ch34-retrieval-augmented-generation-as-data-structure-composition.md)).
+
+**Safetensors**: A checkpoint format made of an 8-byte header length, a JSON offset table and a flat byte buffer, which can be memory-mapped and contains no executable code ([Chapter 38](../volume-6/ch38-the-model-is-a-data-structure.md)).
+
+**Task Vector**: The element-wise difference between a fine-tuned model's weights and its base model's, which can be added to or subtracted from models with the same layout ([Chapter 38](../volume-6/ch38-the-model-is-a-data-structure.md)).
 
 **Triple Store**: A database of subject-predicate-object facts, usually indexed under several permutations of the three fields so any pattern is a range scan ([Chapter 35](../volume-6/ch35-knowledge-graphs-as-data-structures.md)).

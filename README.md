@@ -3,13 +3,13 @@
 [![Deploy](https://github.com/dnakhoa/everything-data-structures/actions/workflows/deploy.yml/badge.svg)](https://github.com/dnakhoa/everything-data-structures/actions/workflows/deploy.yml)
 [![Prose: CC BY 4.0](https://img.shields.io/badge/prose-CC%20BY%204.0-blue.svg)](https://creativecommons.org/licenses/by/4.0/)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green.svg)](LICENSE)
-[![Chapters](https://img.shields.io/badge/chapters-36-orange.svg)](https://dnakhoa.github.io/everything-data-structures/)
+[![Chapters](https://img.shields.io/badge/chapters-37-orange.svg)](https://dnakhoa.github.io/everything-data-structures/)
 
 A complete, free book on data structures, from asymptotic analysis and pointer arithmetic all the way to CRDTs, learned indexes, the storage engines behind Spanner and Kafka, and the data structures inside AI systems: vector indexes (HNSW, IVF-PQ, DiskANN), RAG pipelines, knowledge graphs, agent memory, and the KV cache of an LLM inference server.
 
 **📖 Read it online: [dnakhoa.github.io/everything-data-structures](https://dnakhoa.github.io/everything-data-structures/)**
 
-Six volumes · 36 chapters · 4 appendices · ~270,000 words · 296 exercises with worked solutions · Python, C, C++, Java and Go examples.
+Six volumes · 37 chapters · 4 appendices · ~280,000 words · 304 exercises with worked solutions · Python, C, C++, Java and Go examples.
 
 Written by [Ngoc Anh Khoa Doan](https://github.com/dnakhoa), with the editorial help of Claude.
 
@@ -21,7 +21,7 @@ Also by the author: **[Frontier LLM Engineering](https://github.com/dnakhoa/fron
 
 Most data structure resources stop at red-black trees. This one keeps going, through competitive-programming machinery (link-cut trees, wavelet trees, Mo's algorithm), through research-grade structures (FM-indexes, succinct trees, fractional cascading), and out the other side into system design, where the central claim of Volume V is that **a routing table is a trie, consistent hashing is a hash ring, and a message queue is a persistent FIFO**. Systems are data structures composed at scale.
 
-Volume VI pushes the same claim into AI engineering. **Agent memory, RAG and knowledge graphs are data structures in practice**: a vector database is a layered proximity graph plus a quantization codebook; RAG is an inverted index, a vector index, bitmaps and a top-k heap under a ranking function; a knowledge graph is a triple store with permutation indexes; and an LLM server keeps its KV cache in a page table and its shared prompts in a radix tree. The vocabulary is new. The structures are the ones this book has been building since Chapter 1.
+Volume VI pushes the same claim into AI engineering. **Agent memory, RAG and knowledge graphs are data structures in practice**: a vector database is a layered proximity graph plus a quantization codebook; RAG is an inverted index, a vector index, bitmaps and a top-k heap under a ranking function; a knowledge graph is a triple store with permutation indexes; and an LLM server keeps its KV cache in a page table and its shared prompts in a radix tree. Even the model's weights are a data structure: named arrays behind an offset table, compressed in blocks and patched with low-rank overlays. The vocabulary is new. The structures are the ones this book has been building since Chapter 1.
 
 Every chapter covers the same ground: the idea, the invariants, the operations with complexity analysis, working code, real-world usage, and the historical context of who invented it and why. Every chapter then ends with an exercise set (★ check your understanding, ★★ apply it, ★★★ stretch), each with a folded worked solution and, for the harder ones, a hint.
 
@@ -99,6 +99,7 @@ For engineers building retrieval, agents, or inference infrastructure who want t
 - [Chapter 35: Knowledge Graphs](src/volume-6/ch35-knowledge-graphs-as-data-structures.md). Triple stores, property graphs, GraphRAG
 - [Chapter 36: Agent Memory](src/volume-6/ch36-agent-memory-as-data-structures.md). Context windows, episodic logs, summarization as compaction
 - [Chapter 37: Inside the Model Server](src/volume-6/ch37-inside-the-model-server.md). BPE, KV cache, PagedAttention, radix-tree prefix caching
+- [Chapter 38: The Model Is a Data Structure](src/volume-6/ch38-the-model-is-a-data-structure.md). Checkpoints, weight quantization, LoRA overlays, merging and unlearning
 
 ---
 
@@ -164,8 +165,9 @@ For engineers building retrieval, agents, or inference infrastructure who want t
 35. [Knowledge Graphs as Data Structures](src/volume-6/ch35-knowledge-graphs-as-data-structures.md)
 36. [Agent Memory as Data Structures](src/volume-6/ch36-agent-memory-as-data-structures.md)
 37. [Inside the Model Server](src/volume-6/ch37-inside-the-model-server.md)
+38. [The Model Is a Data Structure: Weights, Checkpoints, and Quantization](src/volume-6/ch38-the-model-is-a-data-structure.md)
 
-Chapters are numbered 1 to 37 with no Chapter 26: an early draft's Chapter 26 was folded into the appendices, and the numbers were kept stable so links do not break.
+Chapters are numbered 1 to 38 with no Chapter 26: an early draft's Chapter 26 was folded into the appendices, and the numbers were kept stable so links do not break.
 
 ### Appendices
 
