@@ -169,6 +169,26 @@
 - Leviathan, Y., Kalman, M., & Matias, Y. (2023). Fast inference from transformers via speculative decoding. *ICML*.
 - Zheng, L., et al. (2024). SGLang: Efficient execution of structured language model programs. *NeurIPS*. *(RadixAttention prefix caching)*
 
+**The model as a data structure**
+
+- Hopfield, J. J. (1982). Neural networks and physical systems with emergent collective computational abilities. *PNAS*, 79(8), 2554–2558.
+- Brants, T., Popat, A. C., Xu, P., Och, F. J., & Dean, J. (2007). Large language models in machine translation. *EMNLP-CoNLL*.
+- Kaplan, J., et al. (2020). Scaling laws for neural language models. *arXiv:2001.08361*.
+- Geva, M., Schuster, R., Berant, J., & Levy, O. (2021). Transformer feed-forward layers are key-value memories. *EMNLP*.
+- Carlini, N., et al. (2021). Extracting training data from large language models. *USENIX Security*.
+- Bourtoule, L., et al. (2021). Machine unlearning. *IEEE Symposium on Security and Privacy*. *(SISA)*
+- Hu, E. J., et al. (2022). LoRA: Low-rank adaptation of large language models. *ICLR*.
+- Dettmers, T., Lewis, M., Belkada, Y., & Zettlemoyer, L. (2022). LLM.int8(): 8-bit matrix multiplication for transformers at scale. *NeurIPS*.
+- Meng, K., Bau, D., Andonian, A., & Belinkov, Y. (2022). Locating and editing factual associations in GPT. *NeurIPS*. *(ROME)*
+- Ouyang, L., et al. (2022). Training language models to follow instructions with human feedback. *NeurIPS*. *(InstructGPT)*
+- Frantar, E., Ashkboos, S., Hoefler, T., & Alistarh, D. (2023). GPTQ: Accurate post-training quantization for generative pre-trained transformers. *ICLR*.
+- Ilharco, G., et al. (2023). Editing models with task arithmetic. *ICLR*.
+- Dettmers, T., Pagnoni, A., Holtzman, A., & Zettlemoyer, L. (2023). QLoRA: Efficient finetuning of quantized LLMs. *NeurIPS*.
+- Yadav, P., et al. (2023). TIES-Merging: Resolving interference when merging models. *NeurIPS*.
+- Delétang, G., et al. (2024). Language modeling is compression. *ICLR*.
+- Lin, J., et al. (2024). AWQ: Activation-aware weight quantization for LLM compression and acceleration. *MLSys*.
+- Tseng, A., et al. (2024). QuIP#: Even better LLM quantization with Hadamard incoherence and lattice codebooks. *ICML*.
+
 ## Competitive Programming Resources
 
 | Resource | Focus |

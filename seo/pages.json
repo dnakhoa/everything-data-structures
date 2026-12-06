@@ -177,6 +177,10 @@
     "title": "LLM Inference Data Structures: KV Cache, PagedAttention, BPE",
     "description": "The data structures inside LLM inference: BPE merge tables, the KV cache, PagedAttention block tables, radix-tree prefix caching and batching queues."
   },
+  "volume-6/ch38-the-model-is-a-data-structure.html": {
+    "title": "LLM Weights as a Data Structure: Checkpoints, Quantization",
+    "description": "A trained model as a data structure: parameter counts, safetensors offset tables, block quantization, LoRA overlays, model merging and unlearning."
+  },
   "appendices/appendix-a-complexity-cheat-sheet.html": {
     "title": "Big-O Complexity Cheat Sheet for Every Data Structure",
     "description": "Time and space complexity for every common data structure operation: arrays, lists, trees, hash tables, heaps, graphs and probabilistic structures."

@@ -54,7 +54,7 @@ IEEE 754 standardizes floating-point representation:
 
 This gives the familiar scientific notation: (-1)^sign × 1.mantissa × 2^(exponent − 127) for normal numbers. A 64-bit double has the same layout with an 11-bit exponent (bias 1023) and a 52-bit fraction.
 
-Machine learning pushes in the other direction, toward narrower formats. LLM weights and activations are commonly stored in bfloat16 (the float32 exponent with only 7 mantissa bits) or FP8, and quantized weights and KV caches go down to int8 or int4. Each halving of the element size halves the memory traffic, which is what limits inference speed (see [Chapter 37: Inside the Model Server](../volume-6/ch37-inside-the-model-server.md)).
+Machine learning pushes in the other direction, toward narrower formats. LLM weights and activations are commonly stored in bfloat16 (the float32 exponent with only 7 mantissa bits) or FP8, and quantized weights and KV caches go down to int8 or int4 ([Chapter 38](../volume-6/ch38-the-model-is-a-data-structure.md) shows how). Each halving of the element size halves the memory traffic, which is what limits inference speed (see [Chapter 37: Inside the Model Server](../volume-6/ch37-inside-the-model-server.md)).
 
 Key considerations for data structures:
 - Floating-point equality is problematic (0.1 + 0.2 ≠ 0.3)

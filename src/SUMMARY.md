@@ -65,6 +65,7 @@
 - [Chapter 35: Knowledge Graphs as Data Structures](volume-6/ch35-knowledge-graphs-as-data-structures.md)
 - [Chapter 36: Agent Memory as Data Structures](volume-6/ch36-agent-memory-as-data-structures.md)
 - [Chapter 37: Inside the Model Server](volume-6/ch37-inside-the-model-server.md)
+- [Chapter 38: The Model Is a Data Structure](volume-6/ch38-the-model-is-a-data-structure.md)
 
 # Appendices
 

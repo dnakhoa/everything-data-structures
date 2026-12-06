@@ -2,7 +2,7 @@
 
 **A free, complete book on data structures: from asymptotic analysis to the storage engines behind Spanner and Kafka, and on to the vector indexes, RAG pipelines, knowledge graphs and KV caches inside AI systems.**
 
-Six volumes · 36 chapters · 4 appendices · ~270,000 words · 296 exercises with worked solutions · Python, C, C++, Java and Go
+Six volumes · 37 chapters · 4 appendices · ~280,000 words · 304 exercises with worked solutions · Python, C, C++, Java and Go
 
 By **Ngoc Anh Khoa Doan**, with the editorial help of Claude.
 
@@ -31,7 +31,7 @@ The full syllabus with chapter-by-chapter reading lists is in the [repository RE
 
 **Volume V argues something specific.** That network topologies and system designs *are* data structures, composed at scale. A routing table is a trie. Consistent hashing is a hash ring. A message queue is a persistent FIFO with durability guarantees. Once you see systems this way, system design stops being a separate discipline you memorize and starts being a subject you can reason about from first principles.
 
-**Volume VI makes the same argument about AI.** Agent memory, RAG and knowledge graphs are data structures in practice. A vector database is a layered proximity graph plus a quantization codebook. RAG is an inverted index, a vector index, bitmaps and a top-k heap composed under a ranking function. A knowledge graph is a triple store with permutation indexes. An LLM server keeps its KV cache in a page table and its shared prompts in a radix tree. AI engineering has new vocabulary on top of old structures, and this book teaches the structures.
+**Volume VI makes the same argument about AI.** Agent memory, RAG and knowledge graphs are data structures in practice. A vector database is a layered proximity graph plus a quantization codebook. RAG is an inverted index, a vector index, bitmaps and a top-k heap composed under a ranking function. A knowledge graph is a triple store with permutation indexes. An LLM server keeps its KV cache in a page table and its shared prompts in a radix tree. Even the model's weights are a data structure: named arrays behind an offset table, compressed in blocks and patched with low-rank overlays. AI engineering has new vocabulary on top of old structures, and this book teaches the structures.
 
 **Every chapter answers the same questions.** What is the idea? What invariant holds? What do the operations cost, and why? What does the code look like? Where is this actually used? Who invented it, and what problem forced them to?
 
