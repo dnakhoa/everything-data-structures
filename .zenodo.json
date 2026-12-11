@@ -1,0 +1,24 @@
+{
+  "title": "Everything Data Structures",
+  "upload_type": "publication",
+  "publication_type": "book",
+  "description": "<p>A free, complete book on data structures, from asymptotic analysis and memory layout to the storage engines behind Spanner and Kafka, and on to the vector indexes, retrieval pipelines, knowledge graphs, agent memory and KV caches inside AI systems.</p><p>Six volumes, 37 chapters, 4 appendices, about 280,000 words and 304 exercises with worked solutions, with code in Python, C, C++, Java and Go. Volumes I to IV cover the foundations through competitive-programming and research-grade structures (segment trees, link-cut trees, wavelet trees, FM-indexes, succinct structures). Volume V treats system design as data structures composed at scale. Volume VI applies the same lens to AI systems: HNSW, IVF and product quantization, RAG as composition, triple stores and GraphRAG, agent memory as a cache hierarchy, and the paged KV cache and radix-tree prefix cache of an LLM inference server.</p><p>Read online: <a href=\"https://dnakhoa.github.io/everything-data-structures/\">https://dnakhoa.github.io/everything-data-structures/</a></p>",
+  "creators": [
+    {"name": "Doan, Ngoc Anh Khoa"}
+  ],
+  "license": "cc-by-4.0",
+  "language": "eng",
+  "keywords": [
+    "data structures",
+    "algorithms",
+    "computer science education",
+    "system design",
+    "distributed systems",
+    "vector search",
+    "retrieval-augmented generation",
+    "knowledge graphs",
+    "LLM inference",
+    "open textbook"
+  ],
+  "notes": "Written by Ngoc Anh Khoa Doan with the editorial help of Claude (Anthropic). Prose, diagrams and tables are licensed CC BY 4.0; code examples are licensed MIT."
+}

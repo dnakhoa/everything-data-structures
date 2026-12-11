@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this book, please cite it as below."
+title: "Everything Data Structures"
+authors:
+  - family-names: Doan
+    given-names: Ngoc Anh Khoa
+license:
+  - CC-BY-4.0
+  - MIT
+url: "https://dnakhoa.github.io/everything-data-structures/"
+repository-code: "https://github.com/dnakhoa/everything-data-structures"
+abstract: >-
+  A free, complete book on data structures, from asymptotic analysis to the
+  storage engines behind Spanner and Kafka, and on to the vector indexes,
+  RAG pipelines, knowledge graphs, agent memory and KV caches inside AI
+  systems. Six volumes, 37 chapters and 304 exercises with worked solutions.
+keywords:
+  - data structures
+  - algorithms
+  - system design
+  - vector search
+  - retrieval-augmented generation
+  - LLM inference
+preferred-citation:
+  type: book
+  title: "Everything Data Structures"
+  authors:
+    - family-names: Doan
+      given-names: Ngoc Anh Khoa
+  year: 2026
+  url: "https://dnakhoa.github.io/everything-data-structures/"
