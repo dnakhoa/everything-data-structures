@@ -134,6 +134,8 @@ def head_tags(rel, title, desc, h1, lastmod):
         "bookFormat": "https://schema.org/EBook",
         "genre": "Computer science",
         "image": OG_IMAGE,
+        "identifier": {"@type": "PropertyValue", "propertyID": "DOI", "value": "10.5281/zenodo.25076884"},
+        "sameAs": "https://doi.org/10.5281/zenodo.25076884",
     }
     if is_home:
         book["description"] = desc

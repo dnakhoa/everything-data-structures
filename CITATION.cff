@@ -1,6 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this book, please cite it as below."
 title: "Everything Data Structures"
+doi: 10.5281/zenodo.25076884
 authors:
   - family-names: Doan
     given-names: Ngoc Anh Khoa
@@ -28,4 +29,7 @@ preferred-citation:
     - family-names: Doan
       given-names: Ngoc Anh Khoa
   year: 2026
+  doi: 10.5281/zenodo.25076884
+  publisher:
+    name: Zenodo
   url: "https://dnakhoa.github.io/everything-data-structures/"

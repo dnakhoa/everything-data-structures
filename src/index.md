@@ -69,4 +69,6 @@ Every page has a **search** (press `s`), a **print/PDF view** (the printer icon)
 
 The prose is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and the code is MIT. Use it in your class, your study group, or your blog.
 
+To cite it: Doan, N. A. K. (2026). *Everything Data Structures*. Zenodo. [https://doi.org/10.5281/zenodo.25076884](https://doi.org/10.5281/zenodo.25076884)
+
 Start with the [Preface](introduction.md), or jump straight to [Chapter 1](volume-1/ch01-the-philosophy-and-mathematics-of-data-structures.md).
