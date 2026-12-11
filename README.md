@@ -4,6 +4,7 @@
 [![Prose: CC BY 4.0](https://img.shields.io/badge/prose-CC%20BY%204.0-blue.svg)](https://creativecommons.org/licenses/by/4.0/)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-green.svg)](LICENSE)
 [![Chapters](https://img.shields.io/badge/chapters-37-orange.svg)](https://dnakhoa.github.io/everything-data-structures/)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25076884.svg)](https://doi.org/10.5281/zenodo.25076884)
 
 A complete, free book on data structures, from asymptotic analysis and pointer arithmetic all the way to CRDTs, learned indexes, the storage engines behind Spanner and Kafka, and the data structures inside AI systems: vector indexes (HNSW, IVF-PQ, DiskANN), RAG pipelines, knowledge graphs, agent memory, and the KV cache of an LLM inference server.
 
@@ -192,6 +193,23 @@ Every chapter is also plain Markdown, so you can read the whole course on GitHub
 ## Contributing
 
 Corrections, clarifications, and better examples are welcome. Open an issue or a pull request; each page on the site has an "edit this page" link that takes you straight to the right file.
+
+## Citing
+
+The book is archived on Zenodo under the DOI [10.5281/zenodo.25076884](https://doi.org/10.5281/zenodo.25076884). That DOI always resolves to the latest edition, and each release also gets a DOI of its own. GitHub's "Cite this repository" button gives the same citation in APA and BibTeX.
+
+> Doan, N. A. K. (2026). *Everything Data Structures*. Zenodo. https://doi.org/10.5281/zenodo.25076884
+
+```bibtex
+@book{doan_everything_data_structures,
+  author    = {Doan, Ngoc Anh Khoa},
+  title     = {Everything Data Structures},
+  year      = {2026},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25076884},
+  url       = {https://dnakhoa.github.io/everything-data-structures/}
+}
+```
 
 ## License
 
