@@ -15,7 +15,8 @@ social tags, structured data or sitemap. This script fixes that in place:
 4. noindex on print.html (the whole book on one page, a duplicate of every
    chapter), 404.html and toc.html; print.html opens the print dialog only
    when reached from the book's own printer button.
-5. sitemap.xml (lastmod from git history), robots.txt and llms.txt.
+5. sitemap.xml (lastmod from git history), sitemap.txt (the same URLs, one
+   per line), robots.txt and llms.txt.
 
 Standard library only, so it runs on the CI image and on Python 3.9 locally.
 """
@@ -244,9 +245,10 @@ def process(book, meta):
 
 def write_sitemap(book, indexed):
     today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    rows = []
+    rows, urls = [], []
     for rel, _, _, lastmod in indexed:
         url = BASE_URL + ("" if rel == "index.html" else rel)
+        urls.append(url)
         prio = "1.0" if rel == "index.html" else ("0.8" if "/ch" in rel else "0.6")
         rows.append(
             f"  <url><loc>{html.escape(url)}</loc><lastmod>{(lastmod or today)[:10]}</lastmod>"
@@ -256,11 +258,15 @@ def write_sitemap(book, indexed):
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
            + "\n".join(rows) + "\n</urlset>\n")
     open(os.path.join(book, "sitemap.xml"), "w", encoding="utf-8").write(xml)
+    # The same list as plain text, which Google also accepts as a sitemap: a
+    # second, simpler submission if Search Console fails to read the XML one.
+    open(os.path.join(book, "sitemap.txt"), "w", encoding="utf-8").write("\n".join(urls) + "\n")
     # Crawlers only read robots.txt at the host root. On a GitHub project site
     # this file is inert unless the book moves to its own domain; submit the
     # sitemap URL in Google Search Console and Bing Webmaster Tools instead.
     open(os.path.join(book, "robots.txt"), "w", encoding="utf-8").write(
-        f"User-agent: *\nAllow: /\nDisallow: /print.html\n\nSitemap: {BASE_URL}sitemap.xml\n"
+        f"User-agent: *\nAllow: /\nDisallow: /print.html\n\n"
+        f"Sitemap: {BASE_URL}sitemap.xml\nSitemap: {BASE_URL}sitemap.txt\n"
     )
 
 
@@ -292,7 +298,7 @@ def main():
     indexed = process(book, meta)
     write_sitemap(book, indexed)
     write_llms_txt(book, indexed, meta.get("index.html", {}).get("description", ""))
-    print(f"seo: {len(indexed)} pages tagged, sitemap.xml, robots.txt and llms.txt written")
+    print(f"seo: {len(indexed)} pages tagged, sitemap.xml, sitemap.txt, robots.txt and llms.txt written")
 
 
 if __name__ == "__main__":
