@@ -17,6 +17,10 @@ social tags, structured data or sitemap. This script fixes that in place:
    when reached from the book's own printer button.
 5. sitemap.xml (lastmod from git history), sitemap.txt (the same URLs, one
    per line), robots.txt and llms.txt.
+6. For agents: a clean Markdown copy of every page at its URL plus ".md"
+   (page.html.md, the llms.txt convention), built from src/ with diagrams
+   reduced to their captions and links made absolute; llms-full.txt with the
+   whole book, and volume-N/llms-full.txt with one volume each.
 
 Standard library only, so it runs on the CI image and on Python 3.9 locally.
 """
@@ -34,6 +38,7 @@ BASE_URL = os.environ.get(
 SITE_NAME = "Everything Data Structures"
 AUTHOR = {"@type": "Person", "name": "Ngoc Anh Khoa Doan", "url": "https://github.com/dnakhoa"}
 LICENSE = "https://creativecommons.org/licenses/by/4.0/"
+DOI_URL = "https://doi.org/10.5281/zenodo.25076884"
 # Bump ?v= whenever og-card.png changes: social sites cache preview images by URL.
 OG_IMAGE = BASE_URL + "images/og-card.png?v=2"
 NOINDEX = {"print.html", "404.html", "toc.html"}
@@ -270,13 +275,89 @@ def write_sitemap(book, indexed):
     )
 
 
+FIGURE = re.compile(
+    r"<figure>\s*\{\{#include [^}]+\.svg\}\}\s*<figcaption>(.*?)</figcaption>\s*</figure>", re.S)
+MD_LINK = re.compile(r"\]\((?!https?:|mailto:|#)([^)\s]+?\.md)(#[^)\s]*)?\)")
+
+
+def md_url(rel):
+    """The public URL of a page's Markdown copy: page.html -> page.html.md."""
+    return BASE_URL + rel + ".md"
+
+
+def agent_markdown(rel, text):
+    """A page's Markdown source made readable outside mdBook."""
+    left = FIGURE.sub(lambda m: f"*Figure: {strip_tags(m.group(1))}* (diagram on the web page)", text)
+    if "{{#" in left:
+        sys.exit(f"{rel}: an mdBook directive survived; extend agent_markdown()")
+    here = os.path.dirname(rel)
+
+    def absolute(m):
+        target = os.path.normpath(os.path.join(here, m.group(1))).replace(os.sep, "/")
+        return f"]({BASE_URL}{target[:-3]}.html{m.group(2) or ''})"
+
+    body = MD_LINK.sub(absolute, left).strip()
+    page = BASE_URL + ("" if rel == "index.html" else rel)
+    note = (f"> From *{SITE_NAME}* by Ngoc Anh Khoa Doan. Web page: {page}. "
+            f"Prose CC BY 4.0, code MIT. Cite: {DOI_URL}")
+    head, _, rest = body.partition("\n")
+    if not head.startswith("# "):
+        return note + "\n\n" + body + "\n"
+    return f"{head}\n\n{note}\n{rest}\n"
+
+
+def write_agent_markdown(book, indexed):
+    """page.html.md next to every indexed page; returns {rel: markdown}."""
+    copies = {}
+    for rel, _, _, _ in indexed:
+        src = os.path.join(ROOT, "src", rel[:-5] + ".md")
+        if not os.path.exists(src):
+            continue
+        copies[rel] = agent_markdown(rel, open(src, encoding="utf-8").read())
+        open(os.path.join(book, rel + ".md"), "w", encoding="utf-8").write(copies[rel])
+    return copies
+
+
+def section_of(rel):
+    return rel.split("/")[0] if "/" in rel else "_front"
+
+
+def reading_order(rels):
+    """Front matter, then each volume in order; overview before chapters."""
+    order = ["_front"] + list(VOLUMES)
+    return sorted(rels, key=lambda r: (order.index(section_of(r)),
+                                       not r.endswith("index.html"), r))
+
+
+def write_llms_full(book, copies):
+    """llms-full.txt for the whole book, and one per volume."""
+    rels = reading_order(copies)
+    header = (f"# {SITE_NAME}: full text\n\n> Every page of the book as Markdown, in reading "
+              f"order. Web: {BASE_URL} Cite: {DOI_URL}\n\n")
+    join = "\n\n---\n\n".join
+    open(os.path.join(book, "llms-full.txt"), "w", encoding="utf-8").write(
+        header + join(copies[r] for r in rels))
+    for key, name in VOLUMES.items():
+        part = [r for r in rels if section_of(r) == key]
+        if part:
+            open(os.path.join(book, key, "llms-full.txt"), "w", encoding="utf-8").write(
+                f"# {SITE_NAME}: {name}\n\n> Web: {BASE_URL}{key}/ Cite: {DOI_URL}\n\n"
+                + join(copies[r] for r in part))
+
+
 def write_llms_txt(book, indexed, home_desc):
     """llms.txt: a plain-text map of the book for LLM-based search and agents."""
     lines = [f"# {SITE_NAME}", "", f"> {home_desc}", "",
-             "Free online book. Prose CC BY 4.0, code MIT. Author: Ngoc Anh Khoa Doan.", ""]
+             "Free online book. Prose CC BY 4.0, code MIT. Author: Ngoc Anh Khoa Doan.",
+             f"Cite: {DOI_URL}", "",
+             "Each link below is the page's Markdown copy; drop the trailing .md for the web page.",
+             "", "## Full text", "",
+             f"- [Whole book]({BASE_URL}llms-full.txt): every page in reading order",
+             *[f"- [{name}]({BASE_URL}{key}/llms-full.txt)" for key, name in VOLUMES.items()],
+             ""]
     groups = {}
     for rel, title, desc, _ in indexed:
-        key = rel.split("/")[0] if "/" in rel else "_front"
+        key = section_of(rel)
         groups.setdefault(key, []).append((rel, title, desc))
     order = ["_front"] + list(VOLUMES)
     for key in order:
@@ -285,8 +366,7 @@ def write_llms_txt(book, indexed, home_desc):
         lines.append(f"## {'Front matter' if key == '_front' else VOLUMES[key]}")
         lines.append("")
         for rel, title, desc in groups[key]:
-            url = BASE_URL + ("" if rel == "index.html" else rel)
-            lines.append(f"- [{title}]({url}): {desc}")
+            lines.append(f"- [{title}]({md_url(rel)}): {desc}")
         lines.append("")
     open(os.path.join(book, "llms.txt"), "w", encoding="utf-8").write("\n".join(lines))
 
@@ -298,7 +378,10 @@ def main():
     indexed = process(book, meta)
     write_sitemap(book, indexed)
     write_llms_txt(book, indexed, meta.get("index.html", {}).get("description", ""))
-    print(f"seo: {len(indexed)} pages tagged, sitemap.xml, sitemap.txt, robots.txt and llms.txt written")
+    copies = write_agent_markdown(book, indexed)
+    write_llms_full(book, copies)
+    print(f"seo: {len(indexed)} pages tagged, sitemap.xml, sitemap.txt, robots.txt and llms.txt written; "
+          f"{len(copies)} Markdown copies and llms-full.txt for agents")
 
 
 if __name__ == "__main__":
