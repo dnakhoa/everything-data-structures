@@ -21,6 +21,9 @@ social tags, structured data or sitemap. This script fixes that in place:
    (page.html.md, the llms.txt convention), built from src/ with diagrams
    reduced to their captions and links made absolute; llms-full.txt with the
    whole book, and volume-N/llms-full.txt with one volume each.
+7. A GoatCounter visit counter on every indexed page: no cookies and no
+   personal data, but it records each visit's referrer (chatgpt.com, a
+   search engine, a link), which GitHub Pages does not log.
 
 Standard library only, so it runs on the CI image and on Python 3.9 locally.
 """
@@ -42,6 +45,9 @@ DOI_URL = "https://doi.org/10.5281/zenodo.25076884"
 # Bump ?v= whenever og-card.png changes: social sites cache preview images by URL.
 OG_IMAGE = BASE_URL + "images/og-card.png?v=2"
 NOINDEX = {"print.html", "404.html", "toc.html"}
+GOATCOUNTER = os.environ.get("SEO_GOATCOUNTER", "everything-data-structures")
+COUNTER = (f'<script data-goatcounter="https://{GOATCOUNTER}.goatcounter.com/count" '
+           'async src="https://gc.zgo.at/count.js"></script>')
 # Search-engine ownership files (src/google<hex>.html) must be served byte for byte.
 VERIFICATION = re.compile(r"^google[0-9a-f]+\.html$")
 # Google shows about 60 characters of a title; the site suffix is added only when it fits.
@@ -243,6 +249,9 @@ def process(book, meta):
         )
         if n != 1:
             sys.exit(f"{rel}: no meta description tag found; has the mdBook theme changed?")
+        if doc.count("</head>") != 1:
+            sys.exit(f"{rel}: expected one </head>; has the mdBook theme changed?")
+        doc = doc.replace("</head>", f"    {COUNTER}\n    </head>")
         open(path, "w", encoding="utf-8").write(doc)
         indexed.append((rel, title, desc, lastmod))
     return indexed

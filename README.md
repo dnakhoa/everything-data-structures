@@ -211,6 +211,10 @@ The book is archived on Zenodo under the DOI [10.5281/zenodo.25076884](https://d
 }
 ```
 
+## Privacy
+
+The website counts visits with [GoatCounter](https://www.goatcounter.com/), which sets no cookies and collects no personal data. It records which page was read and which site linked to it.
+
 ## License
 
 Prose is licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); code samples are [MIT](LICENSE). Use it in your class, your study group, or your blog. Just credit the source.
