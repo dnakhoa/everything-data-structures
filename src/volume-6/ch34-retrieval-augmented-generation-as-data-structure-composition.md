@@ -217,6 +217,14 @@ print(rerank("how do refunds work", docs, overlap_score, budget=4, k=2))
 
 The budget is the dial between quality and latency. A true answer at fused rank 80 is invisible to a reranker with B = 50, so the budget must be set from measured recall of the first stage (section 34.10), not guessed. The final k is bounded by the model's context and by attention: more chunks are not free, because irrelevant passages in the prompt can distract the model.
 
+**Between the two: late interaction.** A bi-encoder squeezes a chunk into one vector; a cross-encoder must run the model again for every candidate. ColBERT (Khattab and Zaharia, SIGIR 2020) sits between them. It stores one small vector **per token**, computed at ingestion, and scores a chunk by taking each query token's best match among the chunk's tokens and adding up those maxima:
+
+```
+MaxSim(q, c) = Σ over query tokens i of  max over chunk tokens j of  (qᵢ · cⱼ)
+```
+
+The model runs once per query, and the rest is dot products: 32 query tokens against a 200-token chunk is 6,400 of them, on vectors that were ready in advance. The bill arrives as storage. At 128 dimensions and 2 bytes per value, that chunk needs 200 × 128 × 2 = 51,200 bytes, about 17 times a single 768-dimensional float32 vector. ColBERTv2 (Santhanam et al., NAACL 2022) cut the footprint 6 to 10 times by storing each token vector as its nearest centroid plus a compressed residual, which is the IVF-and-residual idea of [Chapter 33](ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md) applied to tokens.
+
 ## 34.7 The Ingestion Path: Memtable, Segments, Tombstones
 
 Documents change. A support corpus gains articles daily, policies are revised, and deleted content must stop appearing in answers. The vector index from Chapter 33 is hostile to this: HNSW inserts are expensive, deletes become tombstones, and IVF's centroids drift. The solution vector databases converged on is the one LSM-tree storage engines found decades ago ([Chapter 16](../volume-3/ch16-external-memory-and-cache-oblivious-structures.md), [Chapter 29](../volume-5/ch29-system-design-as-data-structure-composition.md)): **never modify an index in place.**

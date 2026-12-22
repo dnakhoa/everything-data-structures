@@ -145,6 +145,7 @@
 
 - Jégou, H., Douze, M., & Schmid, C. (2011). Product quantization for nearest neighbor search. *IEEE TPAMI*, 33(1), 117–128.
 - Johnson, J., Douze, M., & Jégou, H. (2019). Billion-scale similarity search with GPUs. *IEEE Transactions on Big Data*. Preprint arXiv:1702.08734 (2017). *(FAISS)*
+- Gao, J., & Long, C. (2024). RaBitQ: Quantizing high-dimensional vectors with a theoretical error bound for approximate nearest neighbor search. *SIGMOD*.
 - Subramanya, S. J., et al. (2019). DiskANN: Fast accurate billion-point nearest neighbor search on a single node. *NeurIPS*.
 - Malkov, Y. A., & Yashunin, D. A. (2020). Efficient and robust approximate nearest neighbor search using hierarchical navigable small world graphs. *IEEE TPAMI*, 42(4), 824–836. Preprint arXiv:1603.09320 (2016). *(HNSW)*
 
@@ -155,6 +156,8 @@
 - Cormack, G. V., Clarke, C. L. A., & Büttcher, S. (2009). Reciprocal rank fusion outperforms Condorcet and individual rank learning methods. *SIGIR*.
 - Lewis, P., et al. (2020). Retrieval-augmented generation for knowledge-intensive NLP tasks. *NeurIPS*.
 - Edge, D., et al. (2024). From local to global: A graph RAG approach to query-focused summarization. *arXiv:2404.16130*. *(GraphRAG)*
+- Khattab, O., & Zaharia, M. (2020). ColBERT: Efficient and effective passage search via contextualized late interaction over BERT. *SIGIR*.
+- Santhanam, K., et al. (2022). ColBERTv2: Effective and efficient retrieval via lightweight late interaction. *NAACL*.
 
 **Agent memory**
 
@@ -166,6 +169,10 @@
 - Sennrich, R., Haddow, B., & Birch, A. (2016). Neural machine translation of rare words with subword units. *ACL*. *(BPE)*
 - Yu, G.-I., et al. (2022). Orca: A distributed serving system for transformer-based generative models. *OSDI*. *(Continuous batching)*
 - Kwon, W., et al. (2023). Efficient memory management for large language model serving with PagedAttention. *SOSP*.
+- DeepSeek-AI. (2024). DeepSeek-V2: A strong, economical, and efficient mixture-of-experts language model. *arXiv:2405.04434*. *(multi-head latent attention)*
+- Patel, P., et al. (2024). Splitwise: Efficient generative LLM inference using phase splitting. *ISCA*.
+- Zhong, Y., et al. (2024). DistServe: Disaggregating prefill and decoding for goodput-optimized large language model serving. *OSDI*.
+- Qin, R., et al. (2025). Mooncake: Trading more storage for less computation. A KVCache-centric architecture for serving LLM chatbot. *FAST*.
 - Leviathan, Y., Kalman, M., & Matias, Y. (2023). Fast inference from transformers via speculative decoding. *ICML*.
 - Zheng, L., et al. (2024). SGLang: Efficient execution of structured language model programs. *NeurIPS*. *(RadixAttention prefix caching)*
 

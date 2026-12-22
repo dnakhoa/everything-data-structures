@@ -108,6 +108,17 @@ Weights            = 8 × 10^9 parameters × 2 bytes ≈ 16 GB
 
 On an accelerator with 80 GB of memory, the weights leave about 64 GB. Reserve some for activations and workspace, and call it 55 GB for KV: about 51 sequences at full context. The weights are paid once and shared by the whole batch; the KV cache is paid per sequence, in proportion to its length. At 32,768 tokens the same accelerator holds about 12 full-length sequences. Without grouped-query attention (32 KV heads instead of 8), the per-token cost quadruples to 512 KiB and even the 8,192-token batch drops to about 12. This is a large part of why GQA exists, why servers quantize KV caches to 8 bits, and why the next three sections are about using KV memory well.
 
+**Multi-head latent attention.** Grouped-query attention shrinks the cache by sharing heads. DeepSeek-V2 (DeepSeek-AI, 2024) shrinks it by storing something smaller: one compressed **latent vector** per token per layer, from which every head's key and value are derived by learned projections. It is the bargain of Chapter 33's quantized vectors, a short code in place of the full array, except that here the encoder is trained with the model. DeepSeek-V3's published configuration has 61 layers, a 512-value latent, and 64 more values that carry position:
+
+```
+MLA bytes per token      = 61 layers × (512 + 64) values × 2 bytes
+                         = 70,272 bytes ≈ 69 KiB
+Full keys and values     = 61 layers × 2 × 128 heads × 128 dims × 2 bytes
+                         ≈ 4.0 MB, about 57 times more
+```
+
+A 671-billion-parameter model ends up with a smaller cache per token than the 8-billion-parameter one above.
+
 The naive layout reserves one contiguous array per sequence, sized for the longest output it might produce. Final lengths are unknown in advance, so most of each reservation sits empty, and reservations of different sizes fragment the memory between them: the external fragmentation of every variable-size allocator.
 
 ## 37.5 PagedAttention: The KV Cache as Virtual Memory
@@ -229,9 +240,15 @@ Early serving systems batched per request: run a batch until every sequence fini
 
 The scheduler's state is a set of queues ([Chapter 5](../volume-1/ch05-stacks-and-queues-ordered-access-patterns.md)), in the shape the vLLM paper describes: **waiting** (arrived, holding no blocks), **running** (holding blocks, in the next step), and **swapped** (preempted, blocks copied to CPU memory). Each iteration the scheduler (1) checks that every running sequence can get a slot for its next token; (2) if the free list cannot cover that, **preempts** running sequences, typically the most recently admitted; and (3) with blocks to spare, resumes swapped sequences, then admits waiting ones whose prompts fit with some headroom. This is **admission control against a KV budget**: the scarce resource is memory blocks, not compute slots.
 
-Preemption is the classic choice between moving data and recomputing it. **Swapping** copies the victim's blocks to host memory and back, paying bandwidth proportional to cache size, one step down the memory hierarchy of [Chapter 16](../volume-3/ch16-external-memory-and-cache-oblivious-structures.md). **Recomputation** frees the blocks and later reruns prefill over the prompt plus the tokens generated so far, paying compute instead, which wins for short sequences. The vLLM paper implements and compares both, and current vLLM releases default to recomputation; with a prefix cache, part of a recomputation may even hit.
+Preemption is the classic choice between moving data and recomputing it. **Swapping** copies the victim's blocks to host memory and back, paying bandwidth proportional to cache size, one step down the memory hierarchy of [Chapter 16](../volume-3/ch16-external-memory-and-cache-oblivious-structures.md). **Recomputation** frees the blocks and later reruns prefill over the prompt plus the tokens generated so far, paying compute instead, which wins for short sequences. The vLLM paper implements and compares both. vLLM's current engine kept only recomputation: its V1 rewrite removed swapping to CPU memory. With a prefix cache, part of a recomputation may even hit.
 
 First-in, first-out ignores service-level objectives. With priorities or deadlines (interactive chat versus offline batch work), the waiting queue becomes a **binary heap** keyed by (priority, arrival time), as in [Chapter 9](../volume-1/ch09-heaps-and-priority-queues.md), admission costs O(log n), and the preemption victim becomes the lowest-priority running sequence. Fairness between tenants layers on top as one queue per tenant with weighted round robin across them, a pattern borrowed from packet scheduling.
+
+**Splitting prefill from decode.** The two phases of Section 37.1 want different things. One long prefill in a shared batch delays the next token of every sequence that is decoding beside it. **Disaggregated serving** gives each phase its own pool of accelerators: a prefill worker runs the prompt, hands the finished KV blocks to a decode worker, and moves on. Splitwise (Patel et al., ISCA 2024) and DistServe (Zhong et al., OSDI 2024) proposed the split, and each pool can then be sized and tuned for its own latency target.
+
+In data-structure terms it is a **producer-consumer queue** whose items are block tables, plus a copy of the blocks they point to. The copy is the price. By the arithmetic of Section 37.4, an 8,192-token prompt carries 1 GiB of KV, which takes about 86 ms on a 100 Gb/s link and 21 ms at 400 Gb/s. Short prompts may be cheaper to run in place.
+
+Once blocks travel between machines, they can also be kept somewhere in between. Mooncake (Qin et al., FAST 2025), the serving platform behind the Kimi chatbot, pools the cluster's spare CPU memory and SSDs into one shared KV cache, and its scheduler places requests by where their prefix already lives. That is the prefix cache of Section 37.6 extended down the memory hierarchy of Chapter 16.
 
 **Routing across replicas.** A round-robin load balancer sends the second turn of a conversation to a replica that never saw the first, throwing away the prefix cache. **Prefix-aware routing** hashes a stable prefix of the request, such as its first few blocks of token IDs or a conversation identifier, onto a consistent hash ring ([Chapter 27](../volume-5/ch27-distributed-data-structures.md)), so requests sharing a prefix land together and adding a replica remaps only a fraction of prefixes. Pure affinity makes hot spots when one system prompt dominates; consistent hashing with bounded loads, also in Chapter 27, caps each replica's share and spills the excess to the next replica on the ring, trading some cache hits for balance.
 
