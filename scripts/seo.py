@@ -24,6 +24,8 @@ social tags, structured data or sitemap. This script fixes that in place:
 7. A GoatCounter visit counter on every indexed page: no cookies and no
    personal data, but it records each visit's referrer (chatgpt.com, a
    search engine, a link), which GitHub Pages does not log.
+8. Every chapter link in each page's HTML. mdBook fills the sidebar with
+   JavaScript, so crawlers that do not run it would see only a few links.
 
 Standard library only, so it runs on the CI image and on Python 3.9 locally.
 """
@@ -96,30 +98,65 @@ def first_paragraph(doc):
     return None
 
 
-def git_lastmod(rel_html):
-    """Last commit date of the Markdown source behind an output page."""
+def git_dates(rel_html):
+    """(first, last) commit dates of the Markdown source behind an output page."""
     src = os.path.join("src", rel_html[:-5] + ".md")
     if not os.path.exists(os.path.join(ROOT, src)):
-        return None
+        return None, None
     try:
-        out = subprocess.run(
-            ["git", "-C", ROOT, "log", "-1", "--format=%cI", "--", src],
+        dates = subprocess.run(
+            ["git", "-C", ROOT, "log", "--format=%cI", "--", src],
             capture_output=True, text=True, check=False,
-        ).stdout.strip()
-        return out or None
+        ).stdout.split()
     except OSError:
-        return None
+        return None, None
+    return (dates[-1], dates[0]) if dates else (None, None)
+
+
+def static_toc(book):
+    """The sidebar's links as plain HTML, from mdBook's own toc.html."""
+    doc = open(os.path.join(book, "toc.html"), encoding="utf-8").read()
+    m = re.search(r'<ol class="chapter">.*</ol>', doc, re.S)
+    if not m:
+        sys.exit("toc.html: chapter list not found; has the mdBook theme changed?")
+    toc = re.sub(r'<a class="chapter-fold-toggle">.*?</a>', "", m.group(0), flags=re.S)
+    toc = toc.replace(' target="_parent"', "")
+    # Folded parts cannot be opened without JavaScript, so show them all.
+    return toc.replace('class="chapter-item "', 'class="chapter-item expanded "')
+
+
+SIDEBAR_FALLBACK = re.compile(
+    r'<noscript>\s*<iframe class="sidebar-iframe-outer"[^>]*></iframe>\s*</noscript>')
+
+
+def add_static_toc(rel, doc, toc):
+    """Replace the no-JavaScript iframe (toc.html, noindex) with the links themselves.
+
+    They sit beside mdBook's sidebar element, not inside it: toc.js runs in the
+    head and fills that element as soon as it opens, so children in the HTML
+    would be added after its own list and show twice. With JavaScript on, the
+    static copy removes itself before the first paint.
+    """
+    root = "../" * rel.count("/")
+    toc = re.sub(r'href="(?!https?:|#)', f'href="{root}', toc)
+    block = (f'<div id="static-toc" class="sidebar-scrollbox">{toc}</div>\n            '
+             '<script>document.getElementById("static-toc").remove();</script>')
+    doc, n = SIDEBAR_FALLBACK.subn(lambda _: block, doc)
+    if n != 1:
+        sys.exit(f"{rel}: sidebar fallback not found once; has the mdBook theme changed?")
+    return doc
 
 
 def attr(s):
     return html.escape(s, quote=True)
 
 
-def head_tags(rel, title, desc, h1, lastmod):
+def head_tags(rel, title, desc, h1, published, lastmod):
     url = BASE_URL + ("" if rel == "index.html" else rel)
     is_home = rel == "index.html"
     tags = [
         f'<link rel="canonical" href="{attr(url)}">',
+        f'<link rel="alternate" type="text/markdown" href="{attr(md_url(rel))}">',
         f'<meta name="author" content="{attr(AUTHOR["name"])}">',
         f'<meta property="og:type" content="{"book" if is_home else "article"}">',
         f'<meta property="og:site_name" content="{SITE_NAME}">',
@@ -184,6 +221,7 @@ def head_tags(rel, title, desc, h1, lastmod):
             "isPartOf": {"@id": BASE_URL + "#book", "@type": "Book", "name": SITE_NAME, "url": BASE_URL},
         }
         if lastmod:
+            article["datePublished"] = published
             article["dateModified"] = lastmod
         graph = [article, {"@type": "BreadcrumbList", "itemListElement": crumbs}]
     ld = json.dumps({"@context": "https://schema.org", "@graph": graph}, ensure_ascii=False)
@@ -218,6 +256,7 @@ def process(book, meta):
             if f.endswith(".html"):
                 pages.append(os.path.relpath(os.path.join(dirpath, f), book).replace(os.sep, "/"))
     indexed = []
+    toc = static_toc(book)
     for rel in sorted(pages):
         if VERIFICATION.match(rel):
             continue
@@ -239,12 +278,12 @@ def process(book, meta):
         desc = clip(m.get("description") or first_paragraph(doc) or title)
         if rel not in meta:
             print(f"note: {rel} has no entry in seo/pages.json; using H1 and first paragraph")
-        lastmod = git_lastmod(rel)
+        published, lastmod = git_dates(rel)
         doc = re.sub(r"<title>.*?</title>", f"<title>{html.escape(full_title)}</title>", doc, count=1, flags=re.S)
         doc, n = re.subn(
             r'<meta name="description" content="[^"]*">',
             lambda _: f'<meta name="description" content="{attr(desc)}">\n        '
-            + head_tags(rel, title, desc, h1, lastmod),
+            + head_tags(rel, title, desc, h1, published, lastmod),
             doc, count=1,
         )
         if n != 1:
@@ -252,6 +291,7 @@ def process(book, meta):
         if doc.count("</head>") != 1:
             sys.exit(f"{rel}: expected one </head>; has the mdBook theme changed?")
         doc = doc.replace("</head>", f"    {COUNTER}\n    </head>")
+        doc = add_static_toc(rel, doc, toc)
         open(path, "w", encoding="utf-8").write(doc)
         indexed.append((rel, title, desc, lastmod))
     return indexed
