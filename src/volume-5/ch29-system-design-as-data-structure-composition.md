@@ -84,6 +84,8 @@ Consumer: offset-based consumption; offsets committed to
 
 **Tiered storage** (KIP-405, production-ready since Kafka 3.9 in 2024) keeps recent segments on broker disks and moves older ones to object storage such as S3. Because segments are immutable, moving one is a copy plus a metadata update, and retention can grow far beyond local disk.
 
+**Share groups: a queue on top of the log** (KIP-932, production-ready since Kafka 4.2 in 2026). In a consumer group, one partition feeds one consumer, and a single offset records its progress. That is why a slow record holds up everything behind it, and why adding consumers beyond the partition count does nothing. A share group lets many consumers take records from the same partition and acknowledge them one by one. A single offset can no longer describe that, so the broker keeps a **sliding window** over the log with a state (available, acquired, acknowledged or archived) and a delivery count for each record in flight. An acquired record that is not acknowledged in time becomes available again. The price is ordering: records can finish out of order, as in any work queue.
+
 ### RabbitMQ
 
 Queue-based with exchange routing:
