@@ -24,6 +24,8 @@ Every page on [the site](https://dnakhoa.github.io/everything-data-structures/) 
 
 **Code** should run. Python examples are syntax-checked in CI; if you add one, make sure it parses. Illustrative pseudocode is fine, but label it as such. The `cas()` example in Chapter 18 is a cautionary tale about pseudocode that looks executable.
 
+**Measurements.** Every number in the Problem Guide comes from a script in `labs/`: standard library only, fixed seeds, and counts of work (pages, rows, comparisons) rather than seconds, so anyone can reproduce it. If you change a script, rerun it and update the page's table. `python3 labs/test_pages.py` runs the Python printed on the guide's pages; CI does too.
+
 **Counts.** Adding a chapter or exercises changes the headline numbers in `README.md` and `src/index.md` (the stats line, the chapters badge and the numbering note). `python3 scripts/check_book.py` checks them against `src/`, as CI does. To run it before every push, link the hook once per clone: `ln -s ../../scripts/pre-push .git/hooks/pre-push`.
 
 **Voice.** The book states tradeoffs plainly and says when a structure loses in practice despite winning on paper. Keep that. Avoid hedging, and avoid marketing language about structures.

@@ -527,6 +527,16 @@ W-TinyLFU (Einziger, Friedman and Manes) separates two questions that LRU and LF
 
 When the window overflows, its LRU victim becomes a candidate for the main region and competes with the main region's own victim, the LRU entry of probation. The sketch estimates both frequencies, and the candidate gets in only if its estimate is higher; otherwise the candidate is the one dropped. The sketch is what makes this cheap: it remembers frequencies for keys the cache no longer holds, in a few bits per key. Caffeine's has four 4-bit counters per key (so a count saturates at 15) and halves every counter after a number of increments equal to ten times the cache's maximum size, so old popularity fades. It costs about 8 bytes per cache entry, and Caffeine resizes the window at run time by hill climbing on the observed hit rate. A scanned key has an estimated count near 1, loses every admission contest, and never displaces anything in the main region, while the window still gives a burst of new keys a short LRU life.
 
+### SIEVE and S3-FIFO
+
+Two recent policies drop LRU's list manipulation entirely and still beat it on most cache traces. Both rest on the same observation: in skewed traffic, most new keys are never requested again, so the job is to remove them quickly.
+
+**SIEVE** (Zhang et al., NSDI 2024) keeps one FIFO queue, one visited bit per entry, and a hand. A hit sets the bit. To evict, the hand moves from the oldest entry towards the newest, clearing set bits, and evicts the first entry whose bit is clear. That is nearly CLOCK, with one difference: a survivor stays where it is instead of moving to the head. New entries therefore collect at the head, where the hand reaches the unpopular ones soon, while proven entries sit undisturbed behind it. It is not scan-resistant, as its authors point out.
+
+**S3-FIFO** (Yang et al., SOSP 2023) uses three FIFO queues. New keys enter a *small* queue holding 10% of the cache. A key requested again while there moves to the *main* queue; one that is not leaves the cache, and only its key is remembered in a *ghost* queue. A key that returns while in the ghost queue goes straight to main. The small queue plays the part of W-TinyLFU's window and the ghost queue the part of ARC's B1, with no list relinking on a hit and so no lock on the read path.
+
+The [Problem Guide](../problems/cache-eviction-policy.md) runs both against FIFO, LRU, LFU and the offline optimum on four workloads. S3-FIFO was best or within a point of best among the online policies in seven of eight tests. SIEVE matched it on stable popularity and lost to LRU when popularity shifted under a large cache.
+
 ### Comparing Eviction Policies
 
 Costs below are on top of the expected-O(1) hash lookup that every policy does.
@@ -539,6 +549,8 @@ Costs below are on top of the expected-O(1) hash lookup that every policy does.
 | LFU-DA | O(log n) heap update | a count + a priority + heap position | strong; aging lets new keys in |
 | ARC | O(1) | 2 pointers, plus ghost keys for up to c evicted entries | yes: scans pass through T1 only |
 | W-TinyLFU | O(1): a few sketch counters + an SLRU relink | 2 pointers + about 8 bytes of sketch (Caffeine) | strong: one-hit keys fail admission |
+| SIEVE | hit O(1), sets one bit; eviction amortized O(1) | 1 bit + queue links | weak: a scan's keys are swept soon, but nothing keeps them out |
+| S3-FIFO | hit O(1), bumps a 2-bit counter; eviction amortized O(1) | 2 bits + queue links, plus ghost keys | strong: one-hit keys leave from the small queue |
 
 To see the differences in hit rates, the next simulation runs a cache of 1,000 entries over 200,000 requests to 10,000 keys with Zipf-like popularity (key of rank r requested with probability proportional to 1/r^0.9). It compares three workloads: the Zipf requests alone; the same requests with a scan of 3,000 never-repeated keys after every 2,000 requests; and a shift halfway through, after which a different set of keys is hot. Hit rates count only the Zipf requests, since a scan can never hit. LRU here is an `OrderedDict`, which has the same eviction behaviour as Chapter 12's hand-built version; `ClockCache` and `LFUCache` are the classes above.
 

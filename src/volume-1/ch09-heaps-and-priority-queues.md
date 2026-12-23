@@ -656,7 +656,7 @@ Insert and meld are O(1), and extract-min is O(log n) amortized. The exact amort
 **Priority queues**: Task scheduling, event simulation
 **Graph algorithms**: Dijkstra's (with decrease-key), Prim's
 **Data compression**: Huffman coding
-**Operating systems**: Timer queues, CPU scheduling
+**Operating systems**: Timer queues, CPU scheduling. When most timers are cancelled before they fire, as network timeouts are, a *timing wheel* beats a heap: see [How do I schedule millions of timeouts?](../problems/millions-of-timers.md)
 **Statistics**: Kth largest/smallest elements
 **Stream processing**: Sliding window median
 **Vector search**: HNSW, the graph index behind most vector databases, searches with two heaps: a min-heap of candidates still to explore, ordered by distance to the query, and a max-heap holding the best results found so far (a search-width parameter ef of them, at least k), whose top is the worst distance still in the result set and decides when to stop (see [Chapter 33: Vector Indexes](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md))

@@ -518,6 +518,7 @@ Simplified red-black tree that only allows right children to be red (Andersson, 
 - **Ordered maps**: C++ `std::map` and Java `TreeMap`, both red-black trees in the common implementations (Python's built-in dict and set are hash tables, with no ordered counterpart in the standard library)
 - **Ordered sets**: C++ `std::set`, Java `TreeSet`
 - **Database indexes**: B+ trees, the multiway generalization of BSTs (Chapter 10)
+- **Overlap queries**: an interval tree, a BST that also stores the largest end point in each subtree, finds overlapping time ranges ([worked example](../problems/find-overlapping-time-ranges.md))
 - **Priority queues**: Can implement with additional min-pointer
 
 ## 7.12 Choosing BST vs Alternatives

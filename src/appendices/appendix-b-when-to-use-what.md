@@ -1,5 +1,7 @@
 # Appendix B: When to Use What
 
+This page maps needs to structures. If you have a specific problem, such as choosing a primary key, sizing a vector index or limiting request rates, the [Problem Guide](../problems/index.md) answers those one by one, with measurements.
+
 ## B.1 The Short Answer
 
 | Need | Structure |
@@ -112,10 +114,10 @@ What to reach for first, per language, before writing anything custom.
 | Ordered map | None (use `sortedcontainers`) | `TreeMap` | `map` | n/a | `BTreeMap` |
 | Dynamic array | `list` | `ArrayList` | `vector` | slice | `Vec` |
 | Deque | `collections.deque` | `ArrayDeque` | `deque` | n/a | `VecDeque` |
-| Heap | `heapq` (min only) | `PriorityQueue` | `priority_queue` (max) | `container/heap` | `BinaryHeap` (max) |
+| Heap | `heapq` (min; max since 3.14) | `PriorityQueue` | `priority_queue` (max) | `container/heap` | `BinaryHeap` (max) |
 | Set | `set` | `HashSet` | `unordered_set` | `map[T]struct{}` | `HashSet` |
 | Ordered set | n/a | `TreeSet` | `set` | n/a | `BTreeSet` |
 
-Two traps worth remembering: Python has **no ordered map or tree in the standard library**. `dict` preserves insertion order, which is not the same as sorted order. And `heapq` is min-only while C++ and Rust default to max-heaps, which is a reliable source of inverted-comparator bugs when porting.
+Two traps worth remembering: Python has **no ordered map or tree in the standard library**. `dict` preserves insertion order, which is not the same as sorted order. And `heapq` defaults to a min-heap (public max-heap functions such as `heappush_max` arrived only in Python 3.14) while C++ and Rust default to max-heaps, which is a reliable source of inverted-comparator bugs when porting.
 
 For fuller detail on what these are actually implemented as, see [Chapter 22](../volume-3/ch22-practical-considerations.md); for exact complexities, [Appendix A](appendix-a-complexity-cheat-sheet.md).

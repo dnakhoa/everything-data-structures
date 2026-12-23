@@ -2,7 +2,7 @@
 
 **A free, complete book on data structures: from asymptotic analysis to the storage engines behind Spanner and Kafka, and on to the vector indexes, RAG pipelines, knowledge graphs and KV caches inside AI systems.**
 
-Six volumes · 37 chapters · 4 appendices · ~280,000 words · 304 exercises with worked solutions · Python, C, C++, Java and Go
+Six volumes · 37 chapters · 4 appendices · ~300,000 words · 304 exercises with worked solutions · Python, C, C++, Java and Go
 
 By **Ngoc Anh Khoa Doan**, with the editorial help of Claude.
 
@@ -19,6 +19,7 @@ You do not have to read this front to back. Pick the track that matches what you
 | **Doing competitive programming** | [Chapter 23: CP Data Structures](volume-4/ch23-advanced-competitive-programming-data-structures.md) | [Chapter 24: Research-Grade](volume-4/ch24-research-grade-data-structures.md) |
 | **Building AI systems** (RAG, agents, LLM serving) | [Volume VI: AI Systems as Data Structures](volume-6/index.md) | [Chapter 33: Vector Indexes](volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md), then [Chapter 37: Inside the Model Server](volume-6/ch37-inside-the-model-server.md) |
 | **Building systems** | [Chapter 29: System Design as Composition](volume-5/ch29-system-design-as-data-structure-composition.md) | [Chapter 31: Case Studies](volume-5/ch31-real-world-case-studies.md) |
+| **Solving a specific problem** | [Problem Guide](problems/index.md) | The chapter each answer links to |
 | **Looking something up** | [Appendix A: Complexity Cheat Sheet](appendices/appendix-a-complexity-cheat-sheet.md) | [Chapter 25: Selection Guide](volume-4/ch25-complete-selection-guide-and-complexity-reference.md) |
 
 The full syllabus with chapter-by-chapter reading lists is in the [repository README](https://github.com/dnakhoa/everything-data-structures#learning-paths).
@@ -60,6 +61,12 @@ Distributed hash tables, consistent hashing, CRDTs, consensus, routing tables, s
 
 **[Volume VI: AI Systems as Data Structure Composition](volume-6/index.md)**
 Vector indexes (HNSW, IVF, product quantization, DiskANN), retrieval-augmented generation as composition (BM25, hybrid search, reciprocal rank fusion, reranking), knowledge graphs and GraphRAG, agent memory, and the inside of an LLM inference server: BPE, the KV cache, PagedAttention, radix-tree prefix caching and constrained decoding.
+
+---
+
+## The Problem Guide
+
+**[Sixteen questions from real systems](problems/index.md)**, each answered in the first paragraph and backed by a measurement you can rerun: [UUIDv4 or UUIDv7](problems/uuidv4-vs-uuidv7-primary-key.md), [B-tree or LSM-tree](problems/b-tree-vs-lsm-tree.md), [which cache eviction policy](problems/cache-eviction-policy.md), [how much memory a vector index](problems/vector-index-memory.md) or [KV cache](problems/kv-cache-memory.md) needs, [why filtered vector search loses results](problems/filtered-vector-search-too-few-results.md), and more.
 
 ---
 

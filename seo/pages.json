@@ -9,6 +9,74 @@
     "title": "Preface: Why Data Structures Still Decide Everything",
     "description": "Why this book exists, how its six volumes are organized and how to read it, from first principles to the data structures inside AI systems."
   },
+  "problems/index.html": {
+    "title": "Problem Guide: Which Data Structure Solves This?",
+    "description": "Sixteen questions from real systems, answered first and measured: UUIDv7 keys, LSM-trees, cache eviction, rate limits, vector index and KV cache memory."
+  },
+  "problems/uuidv4-vs-uuidv7-primary-key.html": {
+    "title": "UUIDv4 vs UUIDv7 as a Primary Key, Measured",
+    "description": "UUIDv7 caused about 60 times fewer B-tree page writes per insert than UUIDv4 in our test. When it matters, how to generate it, and when v4 is still right."
+  },
+  "problems/b-tree-vs-lsm-tree.html": {
+    "title": "B-Tree vs LSM-Tree: Write Amplification Measured",
+    "description": "B-tree or LSM-tree? Write, read and space amplification measured side by side for both, with four questions that decide which storage engine to use."
+  },
+  "problems/store-a-tree-in-sql.html": {
+    "title": "How to Store a Tree in SQL: Four Models Compared",
+    "description": "Adjacency list, materialized path, closure table or nested sets? Rows written per insert and move, measured on 10,000-node trees, with working SQL."
+  },
+  "problems/store-drag-and-drop-order.html": {
+    "title": "How to Store Drag-and-Drop Order in a Database",
+    "description": "Fractional indexing writes one row per move. Float midpoints collide after 52 inserts and integer gaps force rewrites: measurements, code and schema."
+  },
+  "problems/find-overlapping-time-ranges.html": {
+    "title": "Find Overlapping Time Ranges, Prevent Double Booking",
+    "description": "Prevent double booking with a PostgreSQL exclusion constraint and find overlaps with an interval tree. Why an index on start time reads half the table."
+  },
+  "problems/filtered-vector-search-too-few-results.html": {
+    "title": "Why Filtered Vector Search Returns Too Few Results",
+    "description": "The filter runs after the HNSW index picks its candidates. Recall measured at each selectivity, the fix for each case, and what pgvector 1.0 changed."
+  },
+  "problems/vector-index-memory.html": {
+    "title": "How Much RAM Does a Vector Index Need? Formula and Table",
+    "description": "An HNSW index needs about 4 x dimensions + 8 x M bytes per vector. A table from 384 to 3,072 dimensions and 1M to 1B vectors, and four ways to shrink it."
+  },
+  "problems/kv-cache-memory.html": {
+    "title": "LLM KV Cache Size: Formula and Memory per Model",
+    "description": "KV cache memory per token for Llama, Qwen3, gpt-oss and DeepSeek-V3, the formula, the three usual mistakes, and how many users fit on one GPU."
+  },
+  "problems/cache-eviction-policy.html": {
+    "title": "LRU vs LFU vs SIEVE vs S3-FIFO: Hit Ratios Measured",
+    "description": "Six cache eviction policies compared on four workloads against the optimum. LRU scores 0% on a loop slightly larger than the cache; S3-FIFO scores 70%."
+  },
+  "problems/rate-limiting-algorithm.html": {
+    "title": "Rate Limiting Algorithms Compared and Measured",
+    "description": "Token bucket, sliding window or fixed window? How far each one lets a client exceed the limit, measured, with code and advice for many servers."
+  },
+  "problems/shard-keys-across-servers.html": {
+    "title": "Consistent vs Rendezvous Hashing, Measured",
+    "description": "Load balance and keys moved for modulo, hash rings with 1 to 1,000 virtual nodes, rendezvous and jump hashing, and which one to choose."
+  },
+  "problems/millions-of-timers.html": {
+    "title": "How to Schedule Millions of Timers Efficiently",
+    "description": "Timing wheel, heap or queue? With 99% of timeouts cancelled, a heap with lazy deletion holds 82 times more entries. Measurements, code and SQL."
+  },
+  "problems/have-i-seen-this-item-before.html": {
+    "title": "Bloom Filter Sizing: Have I Seen This Item Before?",
+    "description": "10 bits per item gives 0.8% false positives; twice the capacity gives 14%. How to size a Bloom filter for deduplication and when not to use one."
+  },
+  "problems/top-k-items-in-a-stream.html": {
+    "title": "Top K Items in a Stream: How Many Counters You Need",
+    "description": "Space-Saving finds the top 100 with about 1,000 counters. Accuracy by size and skew, and why merging per-server top lists loses counts."
+  },
+  "problems/average-p99-latency.html": {
+    "title": "Can You Average p99 Latency Across Servers? No",
+    "description": "Averaging p99s was off by -73% and +168% in our tests. What to send from each server instead: mergeable histograms or DDSketch, with code and PromQL."
+  },
+  "problems/find-nearest-locations.html": {
+    "title": "Find the Nearest Locations: Geohash, Grid or R-Tree",
+    "description": "Searching one geohash cell returned the wrong nearest point 22% of the time. How to search neighbouring cells correctly, with grid code and PostGIS."
+  },
   "volume-1/index.html": {
     "title": "Volume I: Data Structure Foundations, from Big-O to B-Trees",
     "description": "Complexity analysis, memory and pointers, arrays, linked lists, stacks, queues, BSTs, AVL and red-black trees, heaps and B-trees, with working code."
