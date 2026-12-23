@@ -300,6 +300,8 @@ Real queries carry conditions: documents from this tenant, products in stock, ar
 
 IVF degrades more gracefully: it scans whole lists and skips failing rows, so connectivity is not an issue, though a selective filter can still leave the probed lists with too few survivors. When a filter is always present and has few values (a tenant ID, a language), the robust answer is to **partition** by it and build a separate index per value, so the filter becomes routing rather than search. [Chapter 34](ch34-retrieval-augmented-generation-as-data-structure-composition.md) returns to this as a multi-tenancy decision.
 
+Defaults in this area are still moving. pgvector post-filtered until version 0.8 (2024) added **iterative scans**, which resume the graph walk when too few rows survive the filter, and version 1.0 (December 2026) made them the default for HNSW. That repairs the missing results, not the cost: in a small test with a 1% filter, walking until enough matches turned up compared about 100 times more vectors than scanning the matching rows directly. The full measurements, and what to do at each selectivity, are in [Why does filtered vector search return too few results?](../problems/filtered-vector-search-too-few-results.md)
+
 ## 33.10 Measuring Recall
 
 Recall is defined against the flat index:

@@ -10,7 +10,7 @@ A complete, free book on data structures, from asymptotic analysis and pointer a
 
 **📖 Read it online: [dnakhoa.github.io/everything-data-structures](https://dnakhoa.github.io/everything-data-structures/)**
 
-Six volumes · 37 chapters · 4 appendices · ~280,000 words · 304 exercises with worked solutions · Python, C, C++, Java and Go examples.
+Six volumes · 37 chapters · 4 appendices · ~300,000 words · 304 exercises with worked solutions · Python, C, C++, Java and Go examples.
 
 Written by [Ngoc Anh Khoa Doan](https://github.com/dnakhoa), with the editorial help of Claude.
 
@@ -25,6 +25,16 @@ Most data structure resources stop at red-black trees. This one keeps going, thr
 Volume VI pushes the same claim into AI engineering. **Agent memory, RAG and knowledge graphs are data structures in practice**: a vector database is a layered proximity graph plus a quantization codebook; RAG is an inverted index, a vector index, bitmaps and a top-k heap under a ranking function; a knowledge graph is a triple store with permutation indexes; and an LLM server keeps its KV cache in a page table and its shared prompts in a radix tree. Even the model's weights are a data structure: named arrays behind an offset table, compressed in blocks and patched with low-rank overlays. The vocabulary is new. The structures are the ones this book has been building since Chapter 1.
 
 Every chapter covers the same ground: the idea, the invariants, the operations with complexity analysis, working code, real-world usage, and the historical context of who invented it and why. Every chapter then ends with an exercise set (★ check your understanding, ★★ apply it, ★★★ stretch), each with a folded worked solution and, for the harder ones, a hint.
+
+---
+
+## Problem Guide
+
+Have a problem rather than a topic? The **[Problem Guide](https://dnakhoa.github.io/everything-data-structures/problems/index.html)** answers sixteen questions from real systems: UUIDv4 or UUIDv7, B-tree or LSM-tree, which cache eviction policy or rate limiter, how much memory a vector index or KV cache needs, why filtered vector search loses results, how to prevent double booking, and more. Every number comes from a short script in [`labs/`](labs/) that needs only the Python standard library:
+
+```bash
+python3 labs/cache_eviction.py
+```
 
 ---
 

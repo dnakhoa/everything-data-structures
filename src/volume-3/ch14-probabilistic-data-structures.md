@@ -113,7 +113,7 @@ The `Kirsch-Mitzenmacher` trick in the code above matters for performance: compu
 - Cannot delete (Counting Bloom Filter needed)
 - Space: ~1.44 × log₂(1/p) bits per element
 
-Two further constraints that catch people. **You must size it in advance**. A Bloom filter cannot grow, and exceeding the expected count degrades the false-positive rate quickly rather than gracefully. (Scalable Bloom filters chain progressively larger filters to work around this.) And **you cannot enumerate the contents**: a Bloom filter can answer questions about membership but cannot tell you what it holds.
+Two further constraints that catch people. **You must size it in advance**. A Bloom filter cannot grow, and exceeding the expected count degrades the false-positive rate quickly rather than gracefully: a filter built for 0.8% measured 14% at twice its capacity and 80% at five times ([how to size and monitor one](../problems/have-i-seen-this-item-before.md)). (Scalable Bloom filters chain progressively larger filters to work around this.) And **you cannot enumerate the contents**: a Bloom filter can answer questions about membership but cannot tell you what it holds.
 
 ## 14.3 Counting Bloom Filters
 
@@ -265,7 +265,7 @@ def misra_gries(stream, k):
     return counters
 ```
 
-**Misra-Gries** (1982) works because each decrement-everyone step cancels k distinct occurrences at once, and that can happen at most n/k times. **Space-Saving** (Metwally, Agrawal, and El Abbadi, 2005) is the variant most systems use: keep k counters, and when a new item arrives and all are taken, evict the item with the smallest count and give the newcomer that count plus one. Its counts overestimate by at most the evicted minimum, and in practice its top-k lists are very accurate. Both need O(k) space with no dependence on stream length. Heavy-hitter queries in stream processors and "top talkers" in network monitoring are typically one of these two.
+**Misra-Gries** (1982) works because each decrement-everyone step cancels k distinct occurrences at once, and that can happen at most n/k times. **Space-Saving** (Metwally, Agrawal, and El Abbadi, 2005) is the variant most systems use: keep k counters, and when a new item arrives and all are taken, evict the item with the smallest count and give the newcomer that count plus one. Its counts overestimate by at most the evicted minimum, and in practice its top-k lists are very accurate. Both need O(k) space with no dependence on stream length. How large k must be depends on the skew: to recover the true top 100, 1,000 counters were enough on a strongly skewed stream and found only 63 on a flatter one ([measurements](../problems/top-k-items-in-a-stream.md)). Heavy-hitter queries in stream processors and "top talkers" in network monitoring are typically one of these two.
 
 ## 14.7 Three More Worth Knowing
 
@@ -273,7 +273,7 @@ def misra_gries(stream, k):
 
 **SimHash** (Charikar, 2002) is the companion for weighted features and cosine similarity. Hash every feature to a b-bit value; for each bit position, add the feature's weight if that bit is 1 and subtract it if 0; the sign of each total becomes one bit of the fingerprint. Similar documents get fingerprints that differ in few bits, so similarity becomes Hamming distance. Google's web crawler used 64-bit SimHash fingerprints for near-duplicate detection (Manku, Jain, and Das Sarma, 2007). The random-hyperplane form of the same idea, applied to embedding vectors, was the first widely used method for approximate nearest-neighbor search, before graph indexes such as HNSW displaced it (see [Chapter 33](../volume-6/ch33-vector-indexes-nearest-neighbor-search-at-embedding-scale.md)).
 
-**t-digest** estimates quantiles (medians, p95, p99) over a stream in a few kilobytes, with the crucial property that accuracy is *highest at the extremes*. Ordinary sampling gives uniform accuracy, which is backwards for latency monitoring: nobody cares about a precise median, and everyone cares about p99. t-digest backs Elasticsearch's percentile aggregations and many monitoring tools; HdrHistogram and DDSketch are the common alternatives, the latter with a guaranteed relative error.
+**t-digest** estimates quantiles (medians, p95, p99) over a stream in a few kilobytes, with the crucial property that accuracy is *highest at the extremes*. Ordinary sampling gives uniform accuracy, which is backwards for latency monitoring: nobody cares about a precise median, and everyone cares about p99. t-digest backs Elasticsearch's percentile aggregations and many monitoring tools; HdrHistogram and DDSketch are the common alternatives, the latter with a guaranteed relative error. Any of them beats [averaging p99s across servers](../problems/average-p99-latency.md), which is simply wrong.
 
 ## 14.8 Applications
 

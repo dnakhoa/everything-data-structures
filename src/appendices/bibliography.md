@@ -139,6 +139,15 @@
 - Kraska, T., Beutel, A., Chi, E. H., Dean, J., & Polyzotis, N. (2018). The case for learned index structures. *SIGMOD*.
 - Ferragina, P., & Vinciguerra, G. (2020). The PGM-index. *VLDB*, 13(8), 1162–1175.
 
+**Caching, streaming and scheduling**
+
+- Lamping, J., & Veach, E. (2014). A fast, minimal memory, consistent hash algorithm. *arXiv:1406.2294*.
+- Masson, C., Rim, J. E., & Lee, H. K. (2019). DDSketch: A fast and fully-mergeable quantile sketch with relative-error guarantees. *Proceedings of the VLDB Endowment*, 12(12), 2195–2205.
+- Varghese, G., & Lauck, T. (1987). Hashed and hierarchical timing wheels: Data structures for the efficient implementation of a timer facility. *Proceedings of SOSP '87*, 25–38.
+- Yang, J., Zhang, Y., Qiu, Z., Yue, Y., & Rashmi, K. V. (2023). FIFO queues are all you need for cache eviction. *Proceedings of SOSP '23*.
+- Zhang, Y., Yang, J., Yue, Y., Vigfusson, Y., & Rashmi, K. V. (2024). SIEVE is simpler than LRU: An efficient turn-key eviction algorithm for web caches. *Proceedings of NSDI '24*.
+- Athanassoulis, M., et al. (2016). Designing access methods: The RUM conjecture. *Proceedings of EDBT 2016*.
+
 ## AI Systems (Volume VI)
 
 **Vector search**

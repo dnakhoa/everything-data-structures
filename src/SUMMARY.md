@@ -3,6 +3,26 @@
 [Everything Data Structures](index.md)
 [Preface](introduction.md)
 
+# Problem Guide
+
+- [Problem Guide: Which Data Structure Solves This?](problems/index.md)
+  - [UUIDv4 or UUIDv7 as a Primary Key?](problems/uuidv4-vs-uuidv7-primary-key.md)
+  - [B-Tree or LSM-Tree?](problems/b-tree-vs-lsm-tree.md)
+  - [Storing a Tree in SQL](problems/store-a-tree-in-sql.md)
+  - [Storing a Drag-and-Drop Order](problems/store-drag-and-drop-order.md)
+  - [Overlapping Time Ranges and Double Booking](problems/find-overlapping-time-ranges.md)
+  - [Filtered Vector Search Returns Too Few Results](problems/filtered-vector-search-too-few-results.md)
+  - [How Much RAM Does a Vector Index Need?](problems/vector-index-memory.md)
+  - [How Much Memory Does a KV Cache Need?](problems/kv-cache-memory.md)
+  - [Which Cache Eviction Policy?](problems/cache-eviction-policy.md)
+  - [Which Rate Limiting Algorithm?](problems/rate-limiting-algorithm.md)
+  - [Assigning Keys to Servers](problems/shard-keys-across-servers.md)
+  - [Scheduling Millions of Timeouts](problems/millions-of-timers.md)
+  - [Have I Seen This Item Before?](problems/have-i-seen-this-item-before.md)
+  - [Top K Items in a Stream](problems/top-k-items-in-a-stream.md)
+  - [Can I Average p99 Latencies?](problems/average-p99-latency.md)
+  - [Finding the Nearest Locations](problems/find-nearest-locations.md)
+
 # Volume I: Foundations and Fundamentals
 
 - [Volume I overview](volume-1/index.md)

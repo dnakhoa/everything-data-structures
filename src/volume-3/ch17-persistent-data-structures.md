@@ -582,6 +582,8 @@ Each of those bullets deserves unpacking, because they are the practical reasons
 
 **The cost side**, stated plainly: 2–4× slower on write-heavy single-threaded workloads, higher memory use and allocation churn, and worse cache locality than a flat array. The wide-trie designs mitigate that last one but do not eliminate it. Persistence is the right default in concurrent and versioned settings, and the wrong one in a tight numerical loop.
 
+**A note on Python.** Python 3.15 (2026) added a built-in `frozendict`: an immutable, insertion-ordered mapping that is hashable when its keys and values are. It is *immutable*, not *persistent* in this chapter's sense. There is no structural sharing between versions, so deriving a changed copy costs O(n). For many versions of a large map, use a HAMT such as the one in the `immutables` package.
+
 ### Persistence in the wild: Git and MVCC
 
 **Git's object store** is built from four object types, each named by the hash of its content (SHA-1, or SHA-256 in repositories created with that option). A *blob* is a file's bytes, a *tree* is a directory listing of (mode, name, hash) entries, a *commit* names one root tree and its parent commits, and a *tag* names another object. Edit `src/lib/util.c` and commit, and Git writes a new blob, new trees for `src/lib`, `src` and the root, and a new commit. That is path copying, with the directory path as the path; every other blob and tree is shared, by hash, with the parent commit.

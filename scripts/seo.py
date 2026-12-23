@@ -56,6 +56,7 @@ VERIFICATION = re.compile(r"^google[0-9a-f]+\.html$")
 SERP_TITLE_MAX = 60
 SUFFIX = f" | {SITE_NAME}"
 VOLUMES = {
+    "problems": "Problem Guide",
     "volume-1": "Volume I: Foundations and Fundamentals",
     "volume-2": "Volume II: Advanced Structures and Algorithms",
     "volume-3": "Volume III: Specialized and Modern Structures",

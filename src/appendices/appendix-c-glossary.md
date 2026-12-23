@@ -172,6 +172,8 @@
 
 **Eventual Consistency**: A guarantee that replicas converge given no further updates, with no bound on when.
 
+**Fractional Indexing**: Storing a user-defined order as string sort keys, where moving an item writes one new key that sorts between its neighbours' keys. No other row changes. See [the Problem Guide](../problems/store-drag-and-drop-order.md).
+
 **Happens-Before**: The causal order of events in a distributed system: a precedes b if they are on the same process in that order, or a message chain connects them. Events not ordered either way are concurrent.
 
 **Hybrid Logical Clock (HLC)**: A timestamp that stays close to physical time but, like a Lamport clock, never violates causality. Used by CockroachDB.
@@ -186,9 +188,19 @@
 
 **Quorum**: A subset of replicas that must acknowledge an operation. Overlapping read and write quorums (R + W > N) mean every read sees at least one replica holding the latest acknowledged write, but only with strict (not sloppy) quorums, and the overlap alone does not make the system linearizable.
 
+**Rendezvous Hashing**: Assigning a key to the server with the highest hash score for that key (also called highest random weight). Removing a server moves only its own keys. See [the Problem Guide](../problems/shard-keys-across-servers.md).
+
+**S3-FIFO**: A cache eviction policy built from three FIFO queues: a small one for new keys, a main one for keys requested again, and a ghost queue that remembers recently evicted keys. See [Chapter 29](../volume-5/ch29-system-design-as-data-structure-composition.md).
+
 **Scan Resistance**: A cache policy's ability to survive a one-off sequential scan without evicting its genuinely popular items. LRU has none; LFU, ARC and W-TinyLFU do.
 
 **Sequence CRDT**: A replicated list or text that gives every element a unique, ordered identifier so concurrent inserts and deletes converge. RGA, used in Automerge, is one example.
+
+**SIEVE**: A cache eviction policy with one FIFO queue, one visited bit per entry and a moving hand. Like CLOCK, except that surviving entries keep their position. See [Chapter 29](../volume-5/ch29-system-design-as-data-structure-composition.md).
+
+**Timing Wheel**: A circular array of buckets, one per clock tick, that adds and cancels timers in O(1). Hierarchical wheels cover long delays with few buckets. See [the Problem Guide](../problems/millions-of-timers.md).
+
+**UUIDv7**: A 128-bit identifier whose first 48 bits are a millisecond timestamp, so new values sort after old ones and fill B-tree pages in order. See [the Problem Guide](../problems/uuidv4-vs-uuidv7-primary-key.md).
 
 **Vector Clock**: A per-replica counter vector that distinguishes causally-ordered updates from genuinely concurrent ones.
 

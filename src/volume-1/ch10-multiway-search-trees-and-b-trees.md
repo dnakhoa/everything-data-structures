@@ -553,6 +553,8 @@ Every node except possibly the last one or two on each level is completely full,
 
 Completely full leaves have a cost: the first insert into any of them splits it. A table that will keep receiving inserts across its key range should be loaded with some free space in each leaf. PostgreSQL's `CREATE INDEX` sorts the rows and builds the B-tree bottom-up exactly like this, leaving leaf pages 90% full by default (the index's `fillfactor`). The same idea fixes the ascending-insert problem above: when PostgreSQL splits the rightmost page on a level, it leaves the left page `fillfactor` full instead of splitting it evenly, so a table keyed by an increasing sequence or timestamp still ends up with nearly full pages.
 
+The order in which keys arrive also decides how much I/O an insert costs. Random keys, such as version 4 UUIDs, land on a random leaf each time, and once the index is larger than memory nearly every insert has to read a page and later write it back. Time-ordered UUIDs (version 7, RFC 9562; built into PostgreSQL 18 as `uuidv7()`) always land on the last leaf. In a simulation with 80 rows per page and a buffer pool smaller than the index, version 4 caused about 60 times more page writes per insert. [Should I use UUIDv4 or UUIDv7 as a primary key?](../problems/uuidv4-vs-uuidv7-primary-key.md) has the measurements and the cases where random keys are still right.
+
 ## 10.7 B* Trees
 
 B* trees (described by Knuth in 1973) modify B-trees to keep nodes at least 2/3 full:
