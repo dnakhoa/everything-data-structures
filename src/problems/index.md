@@ -10,6 +10,10 @@ Start here if you have a problem rather than a topic. Each page answers one ques
 | [B-tree or LSM-tree?](b-tree-vs-lsm-tree.md) | B-tree unless sustained random writes exceed what the disk can take; try more memory first |
 | [How do I store a tree or hierarchy in SQL?](store-a-tree-in-sql.md) | `parent_id` and a recursive query; a path or closure table when reads demand it |
 | [How do I store a drag-and-drop order?](store-drag-and-drop-order.md) | Fractional string keys: one row written per move. Float midpoints fail after 52 inserts at one spot |
+| [Why isn't my database using my index?](why-is-my-index-not-used.md) | The condition hides the column, or the query matches too many rows; one setting tells you which |
+| [Why do later pages get slower with `OFFSET`?](offset-vs-keyset-pagination.md) | It produces and discards every earlier row. Keyset pagination read 23 pages where `OFFSET` read 200,769 |
+| [How do I make `LIKE '%term%'` fast?](fast-substring-search.md) | A trigram index, for terms of three letters or more. It makes writes much more expensive |
+| [How do I show a player's rank among millions?](leaderboard-rank-among-millions.md) | Count the better scores while small; then counts per band, a Redis sorted set or a Fenwick tree |
 | [How do I find overlapping time ranges or prevent double booking?](find-overlapping-time-ranges.md) | A database exclusion constraint to prevent them, an interval tree to find them |
 
 ## Vector search and LLM serving
@@ -40,13 +44,13 @@ Start here if you have a problem rather than a topic. Each page answers one ques
 
 ## How the measurements work
 
-Every number comes from a short script in the [`labs/`](https://github.com/dnakhoa/everything-data-structures/tree/main/labs) folder of the book's repository. The scripts use only the Python standard library and fixed random seeds. They count things that do not depend on the machine, such as pages written, rows touched, vectors compared and items missed, rather than seconds. Run one and you should get the same table:
+Every number comes from a short script in the [`labs/`](https://github.com/dnakhoa/everything-data-structures/tree/main/labs) folder of the book's repository. Most use only the Python standard library; the four on indexes, pagination, substring search and ranks run against a real PostgreSQL 18 server, and [`labs/pg.py`](https://github.com/dnakhoa/everything-data-structures/blob/main/labs/pg.py) shows how to start one. All use fixed random seeds. They count things that do not depend on the machine, such as pages written, rows touched, vectors compared and items missed, rather than seconds. Run one and you should get the same table, give or take a few pages for PostgreSQL. The SQL and Python printed on these pages is tested on every change to the book:
 
 ```bash
 python3 labs/cache_eviction.py
 ```
 
-They are models on synthetic data, chosen to show how the options differ. Before a large decision, rerun them with your own sizes, or with your own trace.
+They use synthetic data, chosen to show how the options differ. Before a large decision, rerun them with your own sizes, or with your own trace.
 
 You may reuse the tables and code with attribution: the text is [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and the code is MIT. To cite a figure, link the page it appears on, or cite the book as [doi:10.5281/zenodo.25076884](https://doi.org/10.5281/zenodo.25076884).
 

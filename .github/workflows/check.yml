@@ -37,3 +37,43 @@ jobs:
 
       - name: SEO post-processing runs cleanly
         run: python3 scripts/seo.py book
+
+  sql:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --shm-size 256m
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Add PostGIS to the server
+        run: |
+          docker exec ${{ job.services.postgres.id }} bash -c \
+            "apt-get update -qq && apt-get install -y -qq postgresql-18-postgis-3 >/dev/null"
+
+      - name: Problem Guide SQL runs and behaves as described
+        env:
+          REQUIRE_ALL: '1'
+        run: python3 labs/test_sql.py
+
+      - name: Database measurements still support the pages
+        run: |
+          for lab in index_usage pagination substring_search leaderboard_rank; do
+            python3 labs/$lab.py
+          done

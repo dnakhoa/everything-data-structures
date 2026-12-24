@@ -142,6 +142,8 @@ class FenwickTree:
         return idx + 1
 ```
 
+Indexed by score, this is a leaderboard: `prefix_sum` gives a rank and `find_kth` the player at a rank. [How do I show a player's rank among millions?](../problems/leaderboard-rank-among-millions.md) measures it against SQL.
+
 ### 2D Fenwick Tree
 
 ```python

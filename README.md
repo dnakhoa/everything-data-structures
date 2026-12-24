@@ -30,7 +30,7 @@ Every chapter covers the same ground: the idea, the invariants, the operations w
 
 ## Problem Guide
 
-Have a problem rather than a topic? The **[Problem Guide](https://dnakhoa.github.io/everything-data-structures/problems/index.html)** answers sixteen questions from real systems: UUIDv4 or UUIDv7, B-tree or LSM-tree, which cache eviction policy or rate limiter, how much memory a vector index or KV cache needs, why filtered vector search loses results, how to prevent double booking, and more. Every number comes from a short script in [`labs/`](labs/) that needs only the Python standard library:
+Have a problem rather than a topic? The **[Problem Guide](https://dnakhoa.github.io/everything-data-structures/problems/index.html)** answers twenty questions from real systems: UUIDv4 or UUIDv7, B-tree or LSM-tree, why an index is ignored, why `OFFSET` gets slow, which cache eviction policy or rate limiter, how much memory a vector index or KV cache needs, why filtered vector search loses results, how to prevent double booking, and more. Every number comes from a short script in [`labs/`](labs/) that needs only the Python standard library, or for the database pages a throwaway PostgreSQL:
 
 ```bash
 python3 labs/cache_eviction.py
