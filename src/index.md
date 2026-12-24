@@ -66,7 +66,7 @@ Vector indexes (HNSW, IVF, product quantization, DiskANN), retrieval-augmented g
 
 ## The Problem Guide
 
-**[Sixteen questions from real systems](problems/index.md)**, each answered in the first paragraph and backed by a measurement you can rerun: [UUIDv4 or UUIDv7](problems/uuidv4-vs-uuidv7-primary-key.md), [B-tree or LSM-tree](problems/b-tree-vs-lsm-tree.md), [which cache eviction policy](problems/cache-eviction-policy.md), [how much memory a vector index](problems/vector-index-memory.md) or [KV cache](problems/kv-cache-memory.md) needs, [why filtered vector search loses results](problems/filtered-vector-search-too-few-results.md), and more.
+**[Twenty questions from real systems](problems/index.md)**, each answered in the first paragraph and backed by a measurement you can rerun: [UUIDv4 or UUIDv7](problems/uuidv4-vs-uuidv7-primary-key.md), [B-tree or LSM-tree](problems/b-tree-vs-lsm-tree.md), [why an index is ignored](problems/why-is-my-index-not-used.md), [why `OFFSET` gets slow](problems/offset-vs-keyset-pagination.md), [which cache eviction policy](problems/cache-eviction-policy.md), [how much memory a vector index](problems/vector-index-memory.md) or [KV cache](problems/kv-cache-memory.md) needs, [why filtered vector search loses results](problems/filtered-vector-search-too-few-results.md), and more.
 
 ---
 

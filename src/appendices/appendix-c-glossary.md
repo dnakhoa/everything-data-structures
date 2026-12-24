@@ -194,11 +194,19 @@
 
 **Scan Resistance**: A cache policy's ability to survive a one-off sequential scan without evicting its genuinely popular items. LRU has none; LFU, ARC and W-TinyLFU do.
 
+**Covering Index**: An index that contains every column a query needs, so the table need not be read. See [the Problem Guide](../problems/why-is-my-index-not-used.md).
+
+**Keyset Pagination**: Fetching the next page by asking for rows after the last one shown, instead of counting past earlier rows with `OFFSET`. Also called cursor or seek pagination. See [the Problem Guide](../problems/offset-vs-keyset-pagination.md).
+
 **Sequence CRDT**: A replicated list or text that gives every element a unique, ordered identifier so concurrent inserts and deletes converge. RGA, used in Automerge, is one example.
 
 **SIEVE**: A cache eviction policy with one FIFO queue, one visited bit per entry and a moving hand. Like CLOCK, except that surviving entries keep their position. See [Chapter 29](../volume-5/ch29-system-design-as-data-structure-composition.md).
 
+**Skip Scan**: Using a multicolumn B-tree without a condition on its first column, by searching once for each value of that column. In PostgreSQL since version 18. See [the Problem Guide](../problems/why-is-my-index-not-used.md).
+
 **Timing Wheel**: A circular array of buckets, one per clock tick, that adds and cancels timers in O(1). Hierarchical wheels cover long delays with few buckets. See [the Problem Guide](../problems/millions-of-timers.md).
+
+**Trigram Index**: An inverted index from every run of three characters to the rows containing it, used for substring search. See [the Problem Guide](../problems/fast-substring-search.md).
 
 **UUIDv7**: A 128-bit identifier whose first 48 bits are a millisecond timestamp, so new values sort after old ones and fill B-tree pages in order. See [the Problem Guide](../problems/uuidv4-vs-uuidv7-primary-key.md).
 

@@ -555,6 +555,8 @@ Completely full leaves have a cost: the first insert into any of them splits it.
 
 The order in which keys arrive also decides how much I/O an insert costs. Random keys, such as version 4 UUIDs, land on a random leaf each time, and once the index is larger than memory nearly every insert has to read a page and later write it back. Time-ordered UUIDs (version 7, RFC 9562; built into PostgreSQL 18 as `uuidv7()`) always land on the last leaf. In a simulation with 80 rows per page and a buffer pool smaller than the index, version 4 caused about 60 times more page writes per insert. [Should I use UUIDv4 or UUIDv7 as a primary key?](../problems/uuidv4-vs-uuidv7-primary-key.md) has the measurements and the cases where random keys are still right.
 
+Reading depends on order too. A B-tree on `(customer_id, created_at)` is sorted by customer first, so one customer's latest orders sit next to each other, while an index on `(created_at, customer_id)` spreads them out. In a million-row test the first read 26 pages for a customer's 20 latest orders and the second 942. The same sorted order is what makes it cheap to continue *after a given key*, and expensive to skip to the *n*th entry, since the tree does not record how many entries lie under each child. See [Why isn't my database using my index?](../problems/why-is-my-index-not-used.md) and [Why do later pages get slower with `OFFSET`?](../problems/offset-vs-keyset-pagination.md)
+
 ## 10.7 B* Trees
 
 B* trees (described by Knuth in 1973) modify B-trees to keep nodes at least 2/3 full:

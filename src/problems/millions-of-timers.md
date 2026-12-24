@@ -65,16 +65,20 @@ In-memory structures lose everything when the process stops. For reminders, retr
 CREATE INDEX ON job (due_at) WHERE done_at IS NULL;
 
 -- Each worker claims a batch that no other worker can see
-UPDATE job SET done_at = now()
-WHERE id IN (
+WITH due AS MATERIALIZED (
     SELECT id FROM job
     WHERE done_at IS NULL AND due_at <= now()
     ORDER BY due_at
     LIMIT 100
     FOR UPDATE SKIP LOCKED
 )
-RETURNING *;
+UPDATE job SET done_at = now()
+FROM due
+WHERE job.id = due.id
+RETURNING job.*;
 ```
+
+**Keep `MATERIALIZED`.** The shorter form, `WHERE id IN (SELECT ... LIMIT 100 FOR UPDATE SKIP LOCKED)`, is widely copied and usually works, but PostgreSQL may choose a plan that runs the subquery again for every row. Each run skips the jobs already claimed and takes the next ones. We forced that plan on a table of 50 jobs, and `LIMIT 5` claimed all 50.
 
 `SKIP LOCKED` lets many workers poll the same table without waiting for each other. This version marks a job done when it is claimed, so a worker that crashes loses it; to retry instead, record a lease expiry and mark the job done after it succeeds.
 

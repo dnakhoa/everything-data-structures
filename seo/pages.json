@@ -11,7 +11,7 @@
   },
   "problems/index.html": {
     "title": "Problem Guide: Which Data Structure Solves This?",
-    "description": "Sixteen questions from real systems, answered first and measured: UUIDv7 keys, LSM-trees, cache eviction, rate limits, vector index and KV cache memory."
+    "description": "Twenty questions from real systems, answered first and measured: UUIDv7 keys, ignored indexes, slow OFFSET, cache eviction, vector index and KV cache memory."
   },
   "problems/uuidv4-vs-uuidv7-primary-key.html": {
     "title": "UUIDv4 vs UUIDv7 as a Primary Key, Measured",
@@ -28,6 +28,22 @@
   "problems/store-drag-and-drop-order.html": {
     "title": "How to Store Drag-and-Drop Order in a Database",
     "description": "Fractional indexing writes one row per move. Float midpoints collide after 52 inserts and integer gaps force rewrites: measurements, code and schema."
+  },
+  "problems/why-is-my-index-not-used.html": {
+    "title": "Why Isn't My Database Using My Index?",
+    "description": "Seven causes, one test to tell them apart, and pages read for each in PostgreSQL 18: functions, wrong types, column order, skip scan, covering indexes."
+  },
+  "problems/offset-vs-keyset-pagination.html": {
+    "title": "OFFSET vs Keyset Pagination, Measured",
+    "description": "Page 10,000 read 200,769 database pages with OFFSET and 23 with a keyset. The query, four ways to get it wrong, and what to do if you need page numbers."
+  },
+  "problems/fast-substring-search.html": {
+    "title": "How to Make LIKE '%term%' Fast",
+    "description": "A trigram index cut an eight-letter search from 3,758 pages to 199, but made inserts far more expensive. Measured in PostgreSQL, with alternatives."
+  },
+  "problems/leaderboard-rank-among-millions.html": {
+    "title": "How to Show a Player's Rank Among Millions",
+    "description": "Rank is a count. count(*), counts per score band, Redis sorted sets and Fenwick trees compared on a million players, plus two mistakes that give wrong ranks."
   },
   "problems/find-overlapping-time-ranges.html": {
     "title": "Find Overlapping Time Ranges, Prevent Double Booking",

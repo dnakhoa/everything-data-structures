@@ -435,6 +435,8 @@ Counting keys in a range now costs O(h) regardless of how many there are: for in
 
 On a balanced tree all of this is O(log n) worst case, for one extra integer per node. GNU libstdc++ ships it as a policy-based tree (`tree_order_statistics_node_update`, with `find_by_order` and `order_of_key`), and Redis sorted sets apply the same idea to a skip list, storing a span count on each forward link so `ZRANK` is O(log n). Size is the simplest instance of a general technique: any field that can be computed from a node and its children's fields (a subtree sum, a maximum, the largest interval endpoint in an interval tree) can be maintained through inserts, deletes and rotations at no asymptotic cost.
 
+Most database B-trees do not store subtree sizes, because every insert would then have to update the path up to the root and writers would queue there. That is why finding a player's rank in SQL means counting rows, and why leaderboards use other structures: [How do I show a player's rank among millions?](../problems/leaderboard-rank-among-millions.md) compares them.
+
 ## 7.8 Self-Balancing BSTs
 
 Self-balancing trees maintain height O(log n) regardless of insertion order.

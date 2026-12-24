@@ -713,6 +713,7 @@ For small tolerances (1 or 2 edits) a BK-tree typically examines a small fractio
 | IP longest-prefix match | PATRICIA / ART | Bit-level tests, ordered |
 | Substring search in one fixed text | Suffix array + LCP | Suffix-tree power at 4 bytes per character |
 | Same, with minimal memory | FM-index | Compressed to text entropy, still searchable |
+| Substring search over many rows that change | Trigram index | Inverted index of 3-character pieces; [measured in the Problem Guide](../problems/fast-substring-search.md) |
 | Many patterns, one text | Aho–Corasick | O(n) regardless of pattern count |
 | One pattern, one pass, no preprocessing of text | KMP or Boyer–Moore | O(n + m), no index to build |
 | Many substring-equality checks on one string | Rolling hash with prefix hashes | O(1) per comparison after O(n) setup, random base |

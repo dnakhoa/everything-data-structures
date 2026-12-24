@@ -145,6 +145,29 @@ def test_grid():
             assert all(close(g, w, 1e-9) for g, w in zip(got, want)) and len(got) == 5
 
 
+def test_trigram_index():
+    index, rng = load("fast-substring-search")["TrigramIndex"](), random.Random(1)
+    rows = {i: "".join(rng.choices("abcd ", k=rng.randint(0, 30))) for i in range(500)}
+    rows[500] = "bcd abc"
+    for i, text in rows.items():
+        index.add(i, text)
+    for _ in range(300):
+        term = "".join(rng.choices("abcd ", k=rng.randint(1, 6)))
+        assert index.search(term) == {i for i, text in rows.items() if term in text}
+    assert 500 not in index.search("abcd")
+
+
+def test_rank_tree():
+    tree, rng = load("leaderboard-rank-among-millions")["RankTree"](9_999), random.Random(1)
+    scores = [rng.randrange(10_000) for _ in range(2_000)]
+    for s in scores:
+        tree.change(s, +1)
+    for s in [scores.pop() for _ in range(500)]:
+        tree.change(s, -1)
+    for s in [0, 9_999] + [rng.randrange(10_000) for _ in range(300)]:
+        assert tree.rank(s) == 1 + sum(x > s for x in scores)
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
     for name, f in tests:
